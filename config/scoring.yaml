@@ -1,0 +1,140 @@
+# Configuration du scoring composite pour le reranking
+# Formule : score_final = vectoriel*0.35 + bm25*0.15 + graphe*0.15 + rag*0.15 + importance*0.10 + recence*0.05 + feedback*0.05
+
+scoring:
+  # Poids de chaque composante dans le score final
+  weights:
+    vector_score: 0.35
+    bm25_score: 0.15
+    graph_score: 0.15
+    rag_trust: 0.15
+    importance: 0.10
+    recency: 0.05
+    feedback: 0.05
+
+  # Normalisation des scores bruts
+  normalization:
+    # Score vectoriel Qdrant : déjà entre 0-1 (similarité cosinus)
+    vector_score:
+      min: 0.0
+      max: 1.0
+      
+    # Score BM25 : à normaliser entre 0-1
+    bm25_score:
+      min: 0.0
+      max: 1.0
+      # Valeurs typiques BM25 avant normalisation
+      raw_min: 0.0
+      raw_max: 10.0
+      
+    # Score graphe : proximité dans le graphe
+    graph_score:
+      min: 0.0
+      max: 1.0
+      # 1.0 = voisin direct, 0.5 = à 2 sauts, 0.25 = à 3 sauts, 0.0 = non connecté
+      direct_neighbor: 1.0
+      two_hops: 0.5
+      three_hops: 0.25
+      unrelated: 0.0
+      
+    # Trust score du RAG source
+    rag_trust:
+      min: 0.0
+      max: 1.0
+      
+    # Importance du document (depuis frontmatter)
+    importance:
+      min: 0.0
+      max: 1.0
+      default: 0.5
+      
+    # Récence du document
+    recency:
+      min: 0.0
+      max: 1.0
+      # Facteurs de récence
+      less_than_7_days: 1.0
+      less_than_30_days: 0.8
+      less_than_90_days: 0.6
+      less_than_180_days: 0.4
+      older: 0.2
+      
+    # Feedback utilisateur
+    feedback:
+      min: 0.0
+      max: 1.0
+      default: 0.5
+      positive_feedback: 0.9
+      negative_feedback: 0.1
+
+  # Seuil de filtrage
+  thresholds:
+    min_score: 0.1  # Score minimum pour inclure un résultat
+    top_k_cutoff: 0.05  # Différence minimale entre scores pour considérer comme distinct
+    
+  # Paramètres pour RRF (Reciprocal Rank Fusion)
+  rrf:
+    k: 60  # Paramètre k dans la formule RRF
+    
+  # Bonus pour certains cas
+  bonuses:
+    # Bonus si le résultat est de RAG_USER
+    user_rag_bonus: 0.1
+    
+    # Bonus si le chunk contient un wikilink vers la question
+    wikilink_match_bonus: 0.2
+    
+    # Bonus si le titre correspond à la question
+    title_match_bonus: 0.15
+    
+    # Bonus si le document a été marqué comme "canonical"
+    canonical_bonus: 0.1
+
+  # Pénalités
+  penalties:
+    # Pénalité pour documents très longs (peut contenir trop d'info non pertinente)
+    long_document_penalty:
+      enabled: true
+      threshold_chars: 2000
+      penalty: 0.05
+      
+    # Pénalité pour documents très courts (peut manquer de contexte)
+    short_document_penalty:
+      enabled: true
+      threshold_chars: 50
+      penalty: 0.05
+
+  # Paramètres de découpage pour le scoring par chunk
+  chunk_scoring:
+    # Score basé sur la position du chunk dans le document
+    position_weight:
+      first_quarter: 1.0
+      second_quarter: 0.8
+      third_quarter: 0.6
+      last_quarter: 0.4
+    
+    # Bonus si le chunk contient des métadonnées pertinentes
+    metadata_bonus: 0.05
+
+# Configuration pour le scoring dynamique
+# Ajuste les poids en fonction du contexte
+dynamic_scoring:
+  enabled: true
+  
+  # Si la question est très spécifique, augmenter le poids BM25
+  specific_query:
+    vector_weight: 0.30
+    bm25_weight: 0.25
+    
+  # Si la question est large, augmenter le poids vectoriel
+  broad_query:
+    vector_weight: 0.40
+    bm25_weight: 0.10
+    
+  # Si le graphe est très connecté, augmenter le poids graphe
+  connected_graph:
+    graph_weight: 0.25
+    
+  # Si peu de résultats, réduire le seuil de filtrage
+  few_results:
+    min_score_threshold: 0.05

@@ -1,0 +1,105 @@
+app:
+  name: "Multi-RAG Obsidian"
+  environment: "local"
+  debug: true
+  host: "0.0.0.0"
+  port: 8000
+
+vault:
+  path: "./vault_example"
+  auto_generated_path: "./vault_example/USER/auto-generated"
+  supported_extensions: [".md"]
+
+qdrant:
+  host: "localhost"
+  port: 6333
+  storage_path: "./data/qdrant"
+  timeout: 30
+
+ollama:
+  host: "http://localhost:11434"
+  default_model: "mistral"
+  reflection_model: "mistral"
+  synthesis_model: "mistral-nemo"
+  timeout: 120
+
+embeddings:
+  model: "BAAI/bge-m3"
+  batch_size: 32
+  cache_size: 2000
+  device: "cpu"  # ou "cuda" si GPU disponible
+
+chunking:
+  chunk_size: 800
+  chunk_overlap: 120
+  separator: "\n\n"
+
+retrieval:
+  top_k_per_rag: 8
+  final_top_k: 12
+  use_bm25: true
+  use_vector: true
+  use_graph: true
+  use_reranker: true
+
+graph:
+  max_depth: 2
+  max_nodes: 25
+  bfs_max_depth: 2
+
+reflection:
+  enabled: true
+  max_axes: 4
+  contradiction_check: true
+  auto_save_answer: true
+
+memory:
+  session_enabled: true
+  auto_generate_notes: true
+  deduplicate_questions: true
+  session_timeout: 3600  # 1 heure
+
+modes:
+  fast:
+    reflection: false
+    graph_depth: 0
+    top_k: 6
+    contradiction_check: false
+    bm25_enabled: true
+    vector_enabled: true
+    graph_enabled: false
+  balanced:
+    reflection: true
+    graph_depth: 1
+    top_k: 10
+    contradiction_check: false
+    bm25_enabled: true
+    vector_enabled: true
+    graph_enabled: true
+  deep:
+    reflection: true
+    graph_depth: 2
+    top_k: 16
+    contradiction_check: true
+    bm25_enabled: true
+    vector_enabled: true
+    graph_enabled: true
+
+logging:
+  level: "INFO"
+  format: "json"
+  output: "console"
+  file_path: "./logs/multi-rag-obsidian.log"
+  rotation: "10 MB"
+  retention: "10 days"
+
+feedback:
+  enabled: true
+  storage: "sqlite"
+  db_path: "./data/feedback.db"
+
+cache:
+  enabled: false
+  redis_host: "localhost"
+  redis_port: 6379
+  ttl: 3600

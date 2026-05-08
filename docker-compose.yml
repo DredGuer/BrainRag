@@ -1,0 +1,77 @@
+version: "3.9"
+
+services:
+  # Vector Database
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: multi_rag_qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"  # For gRPC
+    volumes:
+      - ./data/qdrant:/qdrant/storage
+    environment:
+      - QDRANT__STORAGE__DIRECTORY=/qdrant/storage
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6333/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Optional: Redis for caching
+  redis:
+    image: redis:alpine
+    container_name: multi_rag_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./data/redis:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+
+  # Main API Service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: multi_rag_api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount vault for real-time access
+      - ./vault_example:/app/vault_example
+      # Mount config
+      - ./config:/app/config
+      # Mount data directories
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - APP_ENVIRONMENT=docker
+      - APP_DEBUG=true
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - VAULT_PATH=/app/vault_example
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Optional: Ollama for LLM (if running locally)
+  # Note: Ollama is typically run on the host, not in Docker
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: multi_rag_ollama
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ./data/ollama:/root/.ollama
+  #   restart: unless-stopped

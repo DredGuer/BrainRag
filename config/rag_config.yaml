@@ -1,0 +1,89 @@
+rags:
+  USER:
+    path: "vault_example/USER"
+    collection: "rag_user"
+    required: true
+    base_weight: 2.0
+    trust_score: 0.9
+    description: "Mémoire personnelle utilisateur"
+    color: "#4CAF50"
+    icon: "👤"
+    
+  IA:
+    path: "vault_example/IA"
+    collection: "rag_ia"
+    required: false
+    base_weight: 1.0
+    trust_score: 0.8
+    description: "Connaissances IA, LLM, agents"
+    color: "#2196F3"
+    icon: "🤖"
+    
+  PULMIND:
+    path: "vault_example/PulMind"
+    collection: "rag_pulmind"
+    required: false
+    base_weight: 1.0
+    trust_score: 0.85
+    description: "Mémoire liée au projet PulMind"
+    color: "#9C27B0"
+    icon: "🧠"
+    
+  NVNC:
+    path: "vault_example/NVNC"
+    collection: "rag_nvnc"
+    required: false
+    base_weight: 1.2
+    trust_score: 0.95
+    description: "Lore, univers et concepts NVNC"
+    color: "#FF5722"
+    icon: "🌌"
+    
+  META:
+    path: "vault_example/USER/meta"
+    collection: "rag_meta"
+    required: false
+    base_weight: 0.7
+    trust_score: 0.75
+    description: "Raisonnements précédents, erreurs, synthèses"
+    color: "#607D8B"
+    icon: "📊"
+
+# Mapping des domaines vers les RAGs à interroger
+domain_rags:
+  IA: ["USER", "IA"]
+  PulMind: ["USER", "PulMind", "IA"]
+  NVNC: ["USER", "NVNC", "IA"]
+  USER: ["USER", "META"]
+  META: ["USER", "META", "IA"]
+  default: ["USER", "IA", "PulMind", "NVNC"]
+
+# Priorités de sélection (ordonne les RAGs non-requis)
+selection_priority:
+  - NVNC
+  - PULMIND
+  - IA
+  - META
+
+# Poids dynamiques (peut être ajusté selon le contexte)
+dynamic_weights:
+  # Si la question contient des mots-clés spécifiques, ajuster les poids
+  keyword_boosts:
+    - keywords: ["architecture", "système", "conception", "design"]
+      boost_rags: ["IA"]
+      multiplier: 1.5
+    - keywords: ["lore", "univers", "canon", "NVNC"]
+      boost_rags: ["NVNC"]
+      multiplier: 1.5
+    - keywords: ["PulMind", "projet", "recherche"]
+      boost_rags: ["PULMIND"]
+      multiplier: 1.5
+    - keywords: ["moi", "personnel", "mon", "ma", "mes"]
+      boost_rags: ["USER"]
+      multiplier: 1.2
+
+# Filtrage par domaine dans le graphe
+graph_filters:
+  # Ne pas explorer les liens vers des domaines non sélectionnés
+  enabled: true
+  allowed_domains: ["USER", "IA", "PulMind", "NVNC"]

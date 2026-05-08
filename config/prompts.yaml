@@ -1,0 +1,257 @@
+# Prompts pour le système Multi-RAG Obsidian
+# Utilisés par les modules LLM pour générer des réponses structurées
+
+prompts:
+  # Analyse d'intention de la question
+  query_analyzer:
+    system: """
+    Tu es un expert en analyse de requêtes pour système RAG multi-domaines.
+    Ton rôle est d'analyser les questions et de générer une structure JSON précise pour guider la recherche.
+    """
+    user: """
+    Analyse cette question et retourne UNIQUEMENT un JSON valide, sans explication ni texte supplémentaire.
+    
+    Question : {question}
+    
+    Domaines disponibles : IA, PULMIND, NVNC, USER, META
+    
+    Règles strictes :
+    1. USER est TOUJOURS requis (requires_user_context = true)
+    2. Génère entre 2 et 4 axes de recherche distincts
+    3. Chaque axe doit avoir un nom clair, des keywords pertinents, et les RAGs appropriés
+    4. complexity = "high" si 3+ domaines détectés
+    5. requires_graph_exploration = true si la question implique des relations entre concepts
+    6. requires_contradiction_check = true si la question peut avoir des réponses conflictuelles
+    
+    Format JSON attendu :
+    {{
+      "intent": "architecture_design|explanation|comparison|debug|creative|general",
+      "domains": ["liste des domaines pertinents"],
+      "requires_user_context": true,
+      "requires_graph_exploration": true/false,
+      "requires_contradiction_check": true/false,
+      "complexity": "low|medium|high",
+      "axes": [
+        {{
+          "name": "nom descriptif de l'axe",
+          "keywords": ["mots-clés", "pour", "la recherche"],
+          "rags": ["RAGs", "à", "interroger"]
+        }}
+      ]
+    }}
+    """
+
+  # Génération d'axes de recherche
+  axes_generator:
+    system: """
+    Tu es un expert en génération d'axes de recherche pour système RAG.
+    Ton rôle est de générer des axes de recherche pertinents et variés.
+    """
+    user: """
+    Génère {max_axes} axes de recherche pour cette question, en tenant compte des domaines identifiés.
+    
+    Question : {question}
+    Domaines : {domains}
+    
+    Retourne UNIQUEMENT ce JSON :
+    {{
+      "axes": [
+        {{
+          "name": "nom de l'axe",
+          "keywords": ["liste", "de", "mots-clés"],
+          "rags": ["RAG1", "RAG2"]
+        }}
+      ]
+    }}
+    """
+
+  # Détection de contradictions
+  contradiction_checker:
+    system: """
+    Tu es le moteur de détection de contradictions du système Multi-RAG Obsidian.
+    Analyse les sources et identifie les contradictions factuelles ou conceptuelles.
+    """
+    user: """
+    Analyse ces sources et identifie les contradictions factuelles ou conceptuelles.
+    Retourne UNIQUEMENT un JSON valide.
+    
+    Sources :
+    {sources}
+    
+    Trust scores par RAG :
+    - RAG_USER   : 0.90
+    - RAG_NVNC   : 0.95
+    - RAG_PULMIND: 0.85
+    - RAG_IA     : 0.80
+    - RAG_META   : 0.75
+    
+    Pour chaque contradiction :
+    1. Identifie les deux sources en conflit
+    2. Décris le conflit précisément
+    3. Évalue la sévérité (low/medium/high)
+    4. Propose un arbitrage basé sur le trust_score et la récence
+    
+    Format JSON attendu :
+    {{
+      "contradictions": [
+        {{
+          "source_a": "chemin ou description de la source A",
+          "source_b": "chemin ou description de la source B",
+          "description": "description du conflit",
+          "severity": "low|medium|high",
+          "arbitrage": "explication de l'arbitrage",
+          "recommendation": "recommandation pour l'utilisateur"
+        }}
+      ]
+    }}
+    
+    Si aucune contradiction : {"contradictions": []}
+    """
+
+  # Synthèse finale
+  synthesizer:
+    system: """
+    Tu es un assistant expert en raisonnement augmenté opérant sur le système Multi-RAG Obsidian.
+    Tu synthétises les informations pour produire des réponses structurées et sourcées.
+    """
+    user: """
+    Tu as reçu les éléments suivants pour répondre à la question :
+    
+    QUESTION INITIALE :
+    {question}
+    
+    CONTEXTE RÉCUPÉRÉ (sources sélectionnées et rerankées) :
+    {context}
+    
+    CONTRADICTIONS DÉTECTÉES :
+    {contradictions}
+    
+    DOMAINES CONSULTÉS : {rags_used}
+    CONFIANCE GLOBALE : {confidence}
+    
+    Règles de réponse :
+    1. Réponds de façon structurée avec des sections claires
+    2. Cite tes sources avec des références [1], [2], etc.
+    3. Si des contradictions existent, expose-les explicitement et indique l'arbitrage
+    4. Adapte le niveau de détail à la complexité de la question
+    5. Si le contexte est insuffisant, dis-le clairement plutôt qu'inventer
+    6. Termine par des "Pistes complémentaires" si pertinent
+    7. Écris en français si la question est en français
+    
+    Réponds de manière complète et professionnelle.
+    """
+
+  # Reranking des résultats
+  reranker:
+    system: """
+    Tu es le module de reranking du système Multi-RAG Obsidian.
+    Évalue la pertinence de chaque résultat pour la question donnée.
+    """
+    user: """
+    Pour chaque résultat de recherche, évalue sa pertinence pour la question : "{query}"
+    
+    Résultats à évaluer :
+    {results}
+    
+    Retourne UNIQUEMENT un JSON avec les résultats triés par pertinence, avec un score entre 0 et 1.
+    Format :
+    {{
+      "ranked_results": [
+        {{
+          "id": "identifiant du résultat",
+          "relevance_score": 0.0-1.0,
+          "explanation": "raison du score"
+        }}
+      ]
+    }}
+    """
+
+  # Génération de note Obsidian
+  memory_writer:
+    system: """
+    Tu génères des notes Obsidian structurées pour la mémoire du système.
+    """
+    user: """
+    Génère une note Markdown avec frontmatter YAML pour sauvegarder cette interaction.
+    
+    Données :
+    - Question : {question}
+    - Réponse : {response}
+    - RAGs utilisés : {rags_used}
+    - Axes de recherche : {axes}
+    - Contradictions : {contradictions}
+    - Confiance : {confidence}
+    - Hash : {question_hash}
+    - Date : {timestamp}
+    
+    Format attendu :
+    ---
+    type: rag_answer
+    auto: true
+    created: {timestamp}
+    question_hash: "{question_hash}"
+    rags_used:
+      - {rags_list}
+    confidence: {confidence}
+    feedback: null
+    tags: [auto-generated, rag-answer]
+    ---
+    
+    # Question
+    
+    {question}
+    
+    # Réponse
+    
+    {response}
+    
+    # Sources et axes de recherche
+    
+    {axes_detail}
+    
+    # Contradictions détectées
+    
+    {contradictions_detail}
+    """
+
+  # Réécriture de requête
+  query_rewriter:
+    system: """
+    Tu es un expert en reformulation de requêtes pour la recherche d'information.
+    """
+    user: """
+    Reformule cette requête pour améliorer la recherche, en générant {num_variations} variations.
+    
+    Requête originale : {query}
+    
+    Retourne UNIQUEMENT ce JSON :
+    {{
+      "variations": [
+        "variation 1",
+        "variation 2",
+        "variation 3"
+      ]
+    }}
+    """
+
+# Paramètres par défaut pour les prompts
+defaults:
+  temperature: 0.7
+  top_p: 0.9
+  max_tokens: 2048
+  stop_sequences: ["\n\n\n"]
+
+# Paramètres spécifiques par type de prompt
+prompt_settings:
+  query_analyzer:
+    temperature: 0.3
+    max_tokens: 1024
+  contradiction_checker:
+    temperature: 0.2
+    max_tokens: 1536
+  synthesizer:
+    temperature: 0.8
+    max_tokens: 4096
+  axes_generator:
+    temperature: 0.5
+    max_tokens: 1024

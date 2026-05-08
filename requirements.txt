@@ -1,0 +1,55 @@
+# Multi-RAG Obsidian - Dependencies
+# Python 3.11+
+
+# API
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# LLM
+ollama>=0.1.0
+httpx>=0.26.0
+
+# Vector DB
+qdrant-client>=1.7.0
+
+# Embeddings
+sentence-transformers>=2.6.0
+torch>=2.0.0
+
+# Obsidian / Markdown
+python-frontmatter>=1.1.0
+pyyaml>=6.0.0
+
+# Graphe
+networkx>=3.2.0
+
+# Recherche
+rank-bm25>=0.2.2
+
+# CLI
+typer>=0.9.0
+rich>=13.0.0
+
+# Watcher
+watchdog>=3.0.0
+
+# DB locale
+aiosqlite>=0.19.0
+
+# Logging
+structlog>=24.0.0
+
+# Cache (optionnel)
+redis>=5.0.0
+
+# Utils
+python-dotenv>=1.0.0
+
+# Dev
+pytest>=7.4.0
+pytest-cov>=4.1.0
+black>=24.0.0
+ruff>=0.1.0
+mypy>=1.8.0
