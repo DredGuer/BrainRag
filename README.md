@@ -55,7 +55,7 @@ Multi-RAG Obsidian :   Question
 | **Contradiction Engine** | Détection et arbitrage des conflits entre sources |
 | **Indexation automatique** | Watcher watchdog en temps réel |
 | **Mémoire cognitive** | Working, Session, User, Semantic, Episodic, Meta, Archived |
-| **Notes auto** | Sauvegarde structurée dans `USER/auto-generated/` |
+| **Notes auto** | Sauvegarde structurée dans `USER_DATA/auto-generated/` |
 
 ---
 
@@ -82,7 +82,7 @@ Multi-RAG Obsidian :   Question
                           ▼
               ┌──────────────────────────┐
               │ Embedding Model          │
-              │ bge-m3 / e5 / MiniLM     │
+              │ YOUR_EMBEDDING_MODEL     │
               └───────────┬──────────────┘
                           │
                           ▼
@@ -101,7 +101,7 @@ Multi-RAG Obsidian :   Question
                           │
                           ▼
               ┌──────────────────────────┐
-              │ Ollama / Mistral / LLM   │
+              │ Ollama / YOUR_LLM / LLM   │
               └──────────────────────────┘
 ```
 
@@ -111,9 +111,9 @@ Multi-RAG Obsidian :   Question
 
 | Composant | Technologie |
 |---|---|
-| **LLM** | Ollama — mistral / mistral-nemo / llama3.1 / qwen2.5 |
+| **LLM** | Ollama — YOUR_PREFERRED_MODEL / mistral-nemo / llama3.1 / qwen2.5 |
 | **Vector DB** | Qdrant |
-| **Embeddings** | sentence-transformers — bge-m3 (recommandé) |
+| **Embeddings** | Ollama — YOUR_EMBEDDING_MODEL (recommandé) |
 | **Backend API** | FastAPI + Uvicorn |
 | **CLI** | Typer |
 | **Graphe** | NetworkX |
@@ -127,8 +127,8 @@ Multi-RAG Obsidian :   Question
 
 **Embeddings (via Ollama - recommandé) :**
 ```
-nomic-embed-text-v2-moe:latest         → Recommandé (1024d, meilleure qualité, français natif)
-nomic-embed-text:latest                → Bon compromis (768d, plus léger)
+YOUR_EMBEDDING_MODEL              → Recommandé (ex: nomic-embed-text-v2-moe:latest)
+nomic-embed-text:latest            → Bon compromis (768d, plus léger)
 ```
 
 **Embeddings (via SentenceTransformers - alternative) :**
@@ -141,12 +141,12 @@ all-MiniLM-L6-v2                       → Prototype léger uniquement
 
 **LLM local via Ollama :**
 ```
-mistral:7b / qwen2.5:7b     → Réflexion légère, analyse d'intention
-llama3.1:8b / mistral-nemo  → Synthèse poussée
-qwen2.5:14b                 → Production optimale
+YOUR_PREFERRED_MODEL:7b              → Réflexion légère, analyse d'intention
+llama3.1:8b / mistral-nemo           → Synthèse poussée
+qwen2.5:14b                          → Production optimale
 ```
 
-> **✨ Configuration actuelle :** Le système utilise `nomic-embed-text-v2-moe:latest` via Ollama pour éviter les problèmes de cache de fichiers.
+> **✨ Configuration actuelle :** Le système utilise `YOUR_EMBEDDING_MODEL` via Ollama pour éviter les problèmes de cache de fichiers.
 
 ---
 
@@ -156,6 +156,8 @@ qwen2.5:14b                 → Production optimale
 multi-rag-obsidian/
 │
 ├── README.md
+├── CUSTOMIZATION.md          # Guide de personnalisation
+├── LICENSE
 ├── docker-compose.yml
 ├── requirements.txt
 ├── requirements-dev.txt
@@ -163,7 +165,7 @@ multi-rag-obsidian/
 │
 ├── config/
 │   ├── settings.yaml
-│   ├── rag_config.yaml
+│   ├── rag_config.yaml        # Configuration des bases de connaissances
 │   ├── prompts.yaml
 │   └── scoring.yaml
 │
@@ -232,16 +234,86 @@ multi-rag-obsidian/
 │   ├── test_obsidian.py
 │   └── test_reflection.py
 └── vault_example/
-    ├── USER/
+    ├── USER_DATA/            # Vos données utilisateur (obligatoire)
     │   └── auto-generated/
-    ├── IA/
-    ├── PulMind/
-    └── NVNC/
+    ├── BASE_1/              # Base de connaissances #1 (ex: documentation technique)
+    ├── BASE_2/              # Base de connaissances #2 (ex: projets)
+    └── BASE_3/              # Base de connaissances #3 (ex: ressources)
 ```
 
 ---
 
 ## Configuration
+
+### `config/rag_config.yaml`
+
+Ce fichier configure vos bases de connaissances. **Personnalisez-le avec vos propres noms et chemins.**
+
+```yaml
+rags:
+  USER_DATA:
+    path: "vault_example/USER_DATA"
+    collection: "rag_user_data"
+    required: true
+    base_weight: 2.0
+    trust_score: 0.9
+    description: "Mémoire personnelle utilisateur - TOUJOURS inclus"
+    color: "#4CAF50"
+    icon: "👤"
+    
+  BASE_1:
+    path: "vault_example/BASE_1"
+    collection: "rag_base_1"
+    required: false
+    base_weight: 1.2
+    trust_score: 0.95
+    description: "Votre première base de connaissances (ex: documentation technique)"
+    color: "#FF5722"
+    icon: "📚"
+    
+  BASE_2:
+    path: "vault_example/BASE_2"
+    collection: "rag_base_2"
+    required: false
+    base_weight: 1.0
+    trust_score: 0.85
+    description: "Votre deuxième base de connaissances (ex: projets)"
+    color: "#9C27B0"
+    icon: "🗂️"
+    
+  BASE_3:
+    path: "vault_example/BASE_3"
+    collection: "rag_base_3"
+    required: false
+    base_weight: 1.0
+    trust_score: 0.8
+    description: "Votre troisième base de connaissances (ex: ressources)"
+    color: "#2196F3"
+    icon: "📖"
+    
+  BASE_4:
+    path: "vault_example/USER_DATA/meta"
+    collection: "rag_meta"
+    required: false
+    base_weight: 0.7
+    trust_score: 0.75
+    description: "Métadonnées du système (ex: raisonnements, logs)"
+    color: "#607D8B"
+    icon: "📊"
+
+# Mapping des domaines vers les bases à interroger
+domain_rags:
+  default: ["USER_DATA", "BASE_1", "BASE_2", "BASE_3"]
+
+# Priorités de sélection
+selection_priority:
+  - BASE_1
+  - BASE_2
+  - BASE_3
+  - BASE_4
+```
+
+> **⚠️ IMPORTANT** : Modifiez les chemins et les noms pour correspondre à votre structure de fichiers.
 
 ### `config/settings.yaml`
 
@@ -252,8 +324,8 @@ app:
   debug: true
 
 vault:
-  path: "./vault"
-  auto_generated_path: "./vault/USER/auto-generated"
+  path: "./vault_example"
+  auto_generated_path: "./vault_example/USER_DATA/auto-generated"
   supported_extensions: [".md"]
 
 qdrant:
@@ -263,12 +335,13 @@ qdrant:
 
 ollama:
   host: "http://localhost:11434"
-  default_model: "mistral"
-  reflection_model: "mistral"
-  synthesis_model: "mistral-nemo"
+  default_model: "YOUR_PREFERRED_MODEL"  # Ex: "mistral", "llama3.1:8b"
+  reflection_model: "YOUR_PREFERRED_MODEL"
+  synthesis_model: "YOUR_PREFERRED_MODEL"
 
 embeddings:
-  model: "BAAI/bge-m3"
+  model: "YOUR_EMBEDDING_MODEL"  # Ex: "nomic-embed-text:latest"
+  use_ollama: true
   batch_size: 32
   cache_size: 2000
 
@@ -315,53 +388,6 @@ modes:
     top_k: 16
 ```
 
-### `config/rag_config.yaml`
-
-```yaml
-rags:
-  USER:
-    path: "vault/USER"
-    collection: "rag_user"
-    required: true
-    base_weight: 2.0
-    trust_score: 0.9
-    description: "Mémoire personnelle utilisateur"
-  IA:
-    path: "vault/IA"
-    collection: "rag_ia"
-    required: false
-    base_weight: 1.0
-    trust_score: 0.8
-    description: "Connaissances IA, LLM, agents"
-  PULMIND:
-    path: "vault/PulMind"
-    collection: "rag_pulmind"
-    required: false
-    base_weight: 1.0
-    trust_score: 0.85
-    description: "Mémoire liée au projet PulMind"
-  NVNC:
-    path: "vault/NVNC"
-    collection: "rag_nvnc"
-    required: false
-    base_weight: 1.2
-    trust_score: 0.95
-    description: "Lore, univers et concepts NVNC"
-  META:
-    path: "vault/USER/meta"
-    collection: "rag_meta"
-    required: false
-    base_weight: 0.7
-    trust_score: 0.75
-    description: "Raisonnements précédents, erreurs, synthèses"
-
-domain_rags:
-  IA: ["USER", "IA"]
-  PulMind: ["USER", "PulMind", "IA"]
-  NVNC: ["USER", "NVNC", "IA"]
-  default: ["USER", "IA", "PulMind", "NVNC"]
-```
-
 ---
 
 ## Pipeline de Réponse Détaillé
@@ -370,23 +396,23 @@ domain_rags:
 
 ```json
 {
-  "intent": "architecture_design",
-  "domains": ["PULMIND", "NVNC", "USER", "IA"],
+  "intent": "knowledge_retrieval",
+  "domains": ["BASE_1", "BASE_2", "USER_DATA"],
   "requires_user_context": true,
   "requires_graph_exploration": true,
   "requires_contradiction_check": true,
-  "complexity": "high"
+  "complexity": "medium"
 }
 ```
 
-### Étape 2 — Sélection hiérarchique des RAGs
+### Étape 2 — Sélection hiérarchique des bases
 
 ```
-RAG_USER      → obligatoire (weight: 2.0)
-RAG_PULMIND   → prioritaire
-RAG_NVNC      → secondaire
-RAG_IA        → support technique
-RAG_META      → si raisonnement similaire existant
+BASE_USER_DATA  → obligatoire (weight: 2.0)
+BASE_1         → prioritaire (ex: votre documentation technique)
+BASE_2         → secondaire (ex: vos projets)
+BASE_3         → support (ex: vos ressources)
+BASE_4         → métadonnées (optionnel)
 ```
 
 ### Étape 3 — Génération d'axes de recherche (LLM)
@@ -394,9 +420,9 @@ RAG_META      → si raisonnement similaire existant
 ```json
 {
   "axes": [
-    { "name": "Mémoire utilisateur", "keywords": ["RAG_USER", "personnalisation"], "rags": ["USER", "PULMIND"] },
-    { "name": "Isolation des domaines", "keywords": ["namespace", "contamination"], "rags": ["IA", "NVNC"] },
-    { "name": "Architecture cognitive", "keywords": ["mémoire active", "meta-rag"], "rags": ["USER", "META"] }
+    {"name": "Contexte utilisateur", "keywords": ["USER_DATA", "personnalisation"], "bases": ["USER_DATA"]},
+    {"name": "Documentation technique", "keywords": ["architecture", "implémentation"], "bases": ["BASE_1", "BASE_3"]},
+    {"name": "Projets", "keywords": ["roadmap", "spécifications"], "bases": ["BASE_2"]}
   ]
 }
 ```
@@ -412,7 +438,7 @@ score_final =
   score_vectoriel  * 0.35
 + score_bm25       * 0.15
 + score_graphe     * 0.15
-+ score_rag        * 0.15
++ score_base       * 0.15
 + score_importance * 0.10
 + score_recence    * 0.05
 + score_feedback   * 0.05
@@ -421,14 +447,14 @@ score_final =
 ### Étape 6 — Contradiction Engine
 
 ```
-Source A (RAG_NVNC, trust=0.95) : statut canonique
-Source B (RAG_USER, trust=0.90) : statut expérimental (plus récent)
+Source A (BASE_1, trust=0.95) : information technique
+Source B (USER_DATA, trust=0.90) : information personnelle (plus récent)
 → Arbitrage : exposer les deux versions avec explication
 ```
 
 ### Étape 7 — Synthèse et sauvegarde
 
-Réponse sauvegardée dans `USER/auto-generated/` :
+Réponse sauvegardée dans `USER_DATA/auto-generated/` :
 
 ```yaml
 ---
@@ -436,7 +462,7 @@ type: rag_answer
 auto: true
 created: 2025-01-01
 question_hash: "a92fd1"
-rags_used: [USER, PULMIND, NVNC]
+bases_used: [USER_DATA, BASE_1, BASE_2]
 confidence: 0.82
 feedback: null
 ---
@@ -446,22 +472,22 @@ feedback: null
 
 ## Système de Mémoire Cognitive
 
-| Type | Rôle |
-|---|---|
-| Working Memory | Contexte immédiat de la conversation |
-| Session Memory | Mémoire temporaire de la session |
-| User Memory | Préférences et historique utilisateur |
-| Semantic Memory | Connaissances stables par domaine |
-| Episodic Memory | Événements et interactions passées |
-| Meta Memory | Raisonnements, erreurs, corrections |
-| Archived Memory | Anciennes notes compressées |
+| Type | Rôle | Base associée |
+|---|---|---|
+| Working Memory | Contexte immédiat de la conversation | - |
+| Session Memory | Mémoire temporaire de la session | - |
+| User Memory | Préférences et historique utilisateur | USER_DATA |
+| Semantic Memory | Connaissances stables par domaine | BASE_1, BASE_2, BASE_3 |
+| Episodic Memory | Événements et interactions passées | USER_DATA |
+| Meta Memory | Raisonnements, erreurs, corrections | BASE_4 |
+| Archived Memory | Anciennes notes compressées | USER_DATA |
 
 ### Frontmatter recommandé
 
 ```yaml
 ---
 type: concept
-domain: NVNC
+domain: BASE_1  # ou BASE_2, BASE_3, etc.
 status: canonical
 importance_score: 0.8
 trust_score: 0.95
@@ -477,14 +503,30 @@ last_indexed: 2025-01-01
 ## Installation
 
 ```bash
-git clone https://github.com/nvnc/multi-rag-obsidian.git
+# Cloner le dépôt
+git clone https://github.com/YOUR_USERNAME/multi-rag-obsidian.git
 cd multi-rag-obsidian
+
+# Créer l'environnement virtuel
+python -m venv .venv
+source .venv/bin/activate  # Linux/Mac
+# .\.venv\Scripts\activate  # Windows
+
+# Installer les dépendances
 pip install -r requirements.txt
+
+# Configurer l'environnement
 cp .env.example .env
-docker run -p 6333:6333 -v $(pwd)/data/qdrant:/qdrant/storage qdrant/qdrant
-python scripts/setup_qdrant.py
-python scripts/index_obsidian.py
-uvicorn app.main:app --reload
+
+# Démarrer Qdrant avec Docker
+docker run -d -p 6333:6333 -v "$(pwd)/data/qdrant:/qdrant/storage" qdrant/qdrant
+
+# Configurer les collections et indexer le vault
+PYTHONPATH=. python scripts/setup_qdrant.py
+PYTHONPATH=. python scripts/index_obsidian.py ./vault_example
+
+# Démarrer l'API
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ---
@@ -492,13 +534,26 @@ uvicorn app.main:app --reload
 ## Utilisation CLI
 
 ```bash
+# Démarrer une session de chat
 python -m app.main chat
-python -m app.main query "Question"
-python -m app.main query --mode deep "Question complexe"
+
+# Poser une question directe
+python -m app.main query "Quelle est l'architecture de ce système ?"
+
+# Poser une question en mode profond
+python -m app.main query --mode deep "Expliquez le fonctionnement du Contradiction Engine"
+
+# Réindexer le vault
 python -m app.main index rebuild
+
+# Statistiques du graphe
 python -m app.main graph stats
+
+# Envoyer un feedback
 python -m app.main feedback a92fd1 up
 ```
+
+---
 
 ## API REST — Endpoints Principaux
 
@@ -506,10 +561,50 @@ python -m app.main feedback a92fd1 up
 |---|---|---|
 | GET | `/health` | État du système |
 | POST | `/query` | Requête complète avec réflexion |
-| POST | `/rags/search` | Recherche directe dans les RAGs |
+| POST | `/rags/search` | Recherche directe dans les bases |
 | GET | `/graph/explore` | Explorer les wikilinks |
 | POST | `/index/rebuild` | Réindexer le vault |
 | POST | `/feedback` | Envoyer un feedback |
+| GET | `/docs` | Documentation Swagger |
+| GET | `/redoc` | Documentation ReDoc |
+
+### Exemple de requête API
+
+```bash
+curl -X POST http://localhost:8000/api/query \
+  -H "Content-Type: application/json" \
+  -d '{
+    "question": "Quelle est l\'architecture de ce projet Multi-RAG ?",
+    "mode": "balanced",
+    "bases": ["USER_DATA", "BASE_1", "BASE_2"]
+  }'
+```
+
+### Exemple de réponse
+
+```json
+{
+  "answer": "Ce projet utilise une architecture Multi-RAG avec 4 modules...",
+  "sources": [
+    {
+      "text": "Le système Multi-RAG Obsidian combine...",
+      "path": "vault_example/BASE_1/architecture.md",
+      "score": 0.92,
+      "base": "BASE_1"
+    },
+    {
+      "text": "Les modules sont : Memory, Reason...",
+      "path": "vault_example/BASE_2/docs.md",
+      "score": 0.85,
+      "base": "BASE_2"
+    }
+  ],
+  "confidence": 0.95,
+  "bases_used": ["USER_DATA", "BASE_1", "BASE_2"],
+  "query": "Quelle est l'architecture de ce projet Multi-RAG ?",
+  "mode": "balanced"
+}
+```
 
 ---
 
@@ -525,10 +620,22 @@ services:
   api:
     build: .
     ports: ["8000:8000"]
-    volumes: ["./vault:/app/vault", "./config:/app/config"]
+    volumes: ["./vault_example:/app/vault_example", "./config:/app/config"]
     environment: ["OLLAMA_HOST=http://host.docker.internal:11434"]
     depends_on: [qdrant]
 ```
+
+---
+
+## Personnalisation
+
+Consultez le fichier **[CUSTOMIZATION.md](CUSTOMIZATION.md)** pour un guide détaillé sur :
+
+- ✅ Comment ajouter vos propres bases de connaissances
+- ✅ Comment configurer vos modèles LLM préférés (Ollama)
+- ✅ Comment structurer vos notes Obsidian pour une indexation optimale
+- ✅ Comment adapter les poids et scores des bases
+- ✅ Comment créer des modes de recherche personnalisés
 
 ---
 
@@ -538,7 +645,7 @@ services:
 |---|---|
 | Trop de contexte | Retrieval → Ranking → Pruning → Contradiction → Synthesis |
 | Latence excessive | Cache Redis, modes fast/balanced/deep, modèles spécialisés |
-| Surpondération RAG_USER | Poids dynamique, scoring de fraîcheur |
+| Surpondération USER_DATA | Poids dynamique, scoring de fraîcheur |
 | Dérive sémantique | Hash + date de modif → réindexation incrémentale |
 | Contamination sémantique | Collections Qdrant strictement isolées |
 
@@ -548,7 +655,7 @@ services:
 
 | Version | Objectif |
 |---|---|
-| v0.1 | MVP — Indexation + Query + RAG_USER |
+| v0.1 | MVP — Indexation + Query + USER_DATA |
 | v0.2 | Multi-RAG propre + Fusion RRF + CLI |
 | v0.3 | Graphe Obsidian + BFS |
 | v0.4 | Boucle de réflexion + sauvegarde auto |
@@ -559,11 +666,22 @@ services:
 
 ---
 
+## Contribuer
+
+Les contributions sont les bienvenues ! Ouvrez une Pull Request pour :
+
+- Corriger des bugs
+- Ajouter des fonctionnalités **génériques** (non liées à un cas d'usage spécifique)
+- Améliorer la documentation
+- Optimiser les performances
+
+---
+
 ## Licence
 
 **GNU Affero General Public License v3.0 (AGPL-3.0)**
 
-Copyright (C) 2025 Adrien Nault <contact@nvnc.fr>
+Copyright (C) 2025 Multi-RAG Obsidian Contributors
 
 Ce projet est distribué sous la licence **AGPL-3.0**, une licence copyleft forte qui garantit :
 - La liberté d'utiliser, modifier et distribuer le logiciel
@@ -572,16 +690,19 @@ Ce projet est distribué sous la licence **AGPL-3.0**, une licence copyleft fort
 
 Pour plus de détails, consulter : [Licence AGPL-3.0 complète](https://www.gnu.org/licenses/agpl-3.0.html)
 
-**Email** : contact@nvnc.fr | **GitHub** : https://github.com/nvnc/multi-rag-obsidian
-
 ---
 
 ## Conditions d'utilisation supplémentaires
 
 > ⚠️ **Restriction commerciale**
 
-Toute utilisation commerciale de ce logiciel générant un **chiffre d'affaires annuel supérieur à 50 000€** doit faire l'objet d'un **accord écrit préalable** avec l'auteur.
+Toute utilisation commerciale de ce logiciel générant un **chiffre d'affaires annuel supérieur à 50 000€** doit faire l'objet d'un **accord écrit préalable** avec l'auteur original.
 
-**Contact** : Adrien Nault — contact@nvnc.fr
+**Contact** : Pour les questions de licence commerciale, contactez l'auteur original via les informations fournies dans le fichier LICENSE.
 
 Cette restriction s'ajoute aux obligations de la licence AGPL-3.0 et ne limite pas les usages personnels, éducatifs ou les utilisations commerciales à faible volume.
+
+---
+
+*Documentation générée pour Multi-RAG Obsidian*
+*Dernière mise à jour : 2025-05-10*

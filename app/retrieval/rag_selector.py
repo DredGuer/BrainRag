@@ -100,65 +100,65 @@ class RAGSelector:
             self._initialize_default_config()
     
     def _initialize_default_config(self) -> None:
-        """Initialize with default RAG configuration"""
+        """Initialize with default knowledge base configuration"""
         self.rag_configs = {
-            "USER": RAGConfig(
-                name="USER",
-                path="vault_example/USER",
-                collection="rag_user",
+            "USER_DATA": RAGConfig(
+                name="USER_DATA",
+                path="vault_example/USER_DATA",
+                collection="rag_user_data",
                 required=True,
                 base_weight=2.0,
                 trust_score=0.9,
-                description="Mémoire personnelle utilisateur",
+                description="User personal memory - ALWAYS included in every query",
             ),
-            "IA": RAGConfig(
-                name="IA",
-                path="vault_example/IA",
-                collection="rag_ia",
-                required=False,
-                base_weight=1.0,
-                trust_score=0.8,
-                description="Connaissances IA, LLM, agents",
-            ),
-            "PULMIND": RAGConfig(
-                name="PULMIND",
-                path="vault_example/PulMind",
-                collection="rag_pulmind",
-                required=False,
-                base_weight=1.0,
-                trust_score=0.85,
-                description="Mémoire liée au projet PulMind",
-            ),
-            "NVNC": RAGConfig(
-                name="NVNC",
-                path="vault_example/NVNC",
-                collection="rag_nvnc",
+            "BASE_1": RAGConfig(
+                name="BASE_1",
+                path="vault_example/BASE_1",
+                collection="rag_base_1",
                 required=False,
                 base_weight=1.2,
                 trust_score=0.95,
-                description="Lore, univers et concepts NVNC",
+                description="Your first knowledge base (e.g., technical documentation, lore)",
             ),
-            "META": RAGConfig(
-                name="META",
-                path="vault_example/USER/meta",
+            "BASE_2": RAGConfig(
+                name="BASE_2",
+                path="vault_example/BASE_2",
+                collection="rag_base_2",
+                required=False,
+                base_weight=1.0,
+                trust_score=0.85,
+                description="Your second knowledge base (e.g., projects, specifications)",
+            ),
+            "BASE_3": RAGConfig(
+                name="BASE_3",
+                path="vault_example/BASE_3",
+                collection="rag_base_3",
+                required=False,
+                base_weight=1.0,
+                trust_score=0.8,
+                description="Your third knowledge base (e.g., resources, tutorials)",
+            ),
+            "BASE_4": RAGConfig(
+                name="BASE_4",
+                path="vault_example/USER_DATA/meta",
                 collection="rag_meta",
                 required=False,
                 base_weight=0.7,
                 trust_score=0.75,
-                description="Raisonnements précédents, erreurs, synthèses",
+                description="System metadata (e.g., previous reasonings, logs, errors)",
             ),
         }
         
         self.domain_rags = {
-            "IA": ["USER", "IA"],
-            "PulMind": ["USER", "PulMind", "IA"],
-            "NVNC": ["USER", "NVNC", "IA"],
-            "USER": ["USER", "META"],
-            "META": ["USER", "META", "IA"],
-            "default": ["USER", "IA", "PulMind", "NVNC"],
+            "base_1": ["USER_DATA", "BASE_1", "BASE_3"],
+            "base_2": ["USER_DATA", "BASE_2", "BASE_3"],
+            "base_3": ["USER_DATA", "BASE_3"],
+            "user_data": ["USER_DATA", "BASE_4"],
+            "meta": ["USER_DATA", "BASE_4", "BASE_3"],
+            "default": ["USER_DATA", "BASE_1", "BASE_2", "BASE_3"],
         }
         
-        self.selection_priority = ["NVNC", "PULMIND", "IA", "META"]
+        self.selection_priority = ["BASE_1", "BASE_2", "BASE_3", "BASE_4"]
     
     def select_rags(
         self,
@@ -175,8 +175,8 @@ class RAGSelector:
             intent: Intent analysis result
             domains: List of domains to include
             mode: Query mode (fast, balanced, deep)
-            include_user: Whether to always include USER RAG
-            custom_rags: Custom list of RAGs to use (overrides others)
+            include_user: Whether to always include USER_DATA base
+            custom_rags: Custom list of bases to use (overrides others)
         
         Returns:
             RAGSelection with selected RAGs and their configs
@@ -189,19 +189,19 @@ class RAGSelector:
                 if rag in self.rag_configs:
                     selected_set.add(rag)
             
-            # Ensure USER is included if requested
-            if include_user and "USER" in self.rag_configs:
-                selected_set.add("USER")
+            # Ensure USER_DATA is included if requested
+            if include_user and "USER_DATA" in self.rag_configs:
+                selected_set.add("USER_DATA")
             
             return self._create_selection(list(selected_set))
         
-        # Always include USER if requested
-        if include_user and "USER" in self.rag_configs:
-            selected_set.add("USER")
+        # Always include USER_DATA if requested
+        if include_user and "USER_DATA" in self.rag_configs:
+            selected_set.add("USER_DATA")
         
-        # Add required RAGs
-        for rag_name, rag_cfg in self.rag_configs.items():
-            if rag_cfg.required and rag_name != "USER":
+        # Add required bases
+        for base_name, base_cfg in self.rag_configs.items():
+            if base_cfg.required and base_name != "USER_DATA":
                 selected_set.add(rag_name)
         
         # Add RAGs from intent analysis
@@ -229,11 +229,11 @@ class RAGSelector:
                 if rag in self.rag_configs:
                     selected_set.add(rag)
         
-        # Add META for complex queries
+        # Add BASE_4 for complex queries
         if intent:
             complexity = intent.get("complexity", "medium")
-            if complexity == "high" and "META" in self.rag_configs:
-                selected_set.add("META")
+            if complexity == "high" and "BASE_4" in self.rag_configs:
+                selected_set.add("BASE_4")
         
         # Apply mode-specific filtering
         selected_list = self._apply_mode_filtering(list(selected_set), mode)
@@ -254,9 +254,9 @@ class RAGSelector:
         settings = get_settings()
         mode_config = settings.get_mode(mode)
         
-        # Fast mode: limit to essential RAGs
+        # Fast mode: limit to essential bases
         if mode == "fast":
-            essential = ["USER"]
+            essential = ["USER_DATA"]
             for rag in rags:
                 if rag in essential or self.rag_configs.get(rag, {}).required:
                     essential.append(rag)

@@ -141,7 +141,7 @@ def extract_domain(path: str, metadata: Dict[str, Any]) -> Optional[str]:
     
     # Then check path
     path_lower = path.lower()
-    for domain in ['user', 'ia', 'pulmind', 'nvnc', 'meta']:
+    for domain in ['user_data', 'base_1', 'base_2', 'base_3', 'base_4']:
         if f"/{domain}/" in path_lower or f"\\{domain}\\" in path_lower:
             return domain.upper()
     
@@ -302,7 +302,7 @@ def get_note_domain(file_path: Path) -> Optional[str]:
         Domain name or None
     """
     path_str = str(file_path).lower()
-    for domain in ['user', 'ia', 'pulmind', 'nvnc', 'meta']:
+    for domain in ['user_data', 'base_1', 'base_2', 'base_3', 'base_4']:
         if f"/{domain}/" in path_str or f"\\{domain}\\" in path_str:
             return domain.upper()
     return None

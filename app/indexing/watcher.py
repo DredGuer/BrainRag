@@ -35,7 +35,7 @@ class VaultHandler(FileSystemEventHandler):
         self.indexer = indexer
         self.rag_config = rag_config
         self.vault_path = vault_path
-        self.auto_generated_path = auto_generated_path or vault_path / "USER" / "auto-generated"
+        self.auto_generated_path = auto_generated_path or vault_path / "USER_DATA" / "auto-generated"
         self.debounce_seconds = debounce_seconds
         
         # Track modified files to debounce

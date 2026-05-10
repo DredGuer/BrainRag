@@ -61,7 +61,7 @@ def get_domain_from_path(file_path: Path) -> Optional[str]:
         Domain name or None
     """
     path_str = str(file_path).lower()
-    for domain in ['user', 'ia', 'pulmind', 'nvnc', 'meta']:
+    for domain in ['user_data', 'base_1', 'base_2', 'base_3', 'base_4']:
         if f'/{domain}/' in path_str or f'\\{domain}\\' in path_str:
             return domain.upper()
     return None

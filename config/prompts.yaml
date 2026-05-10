@@ -5,7 +5,7 @@ prompts:
   # Analyse d'intention de la question
   query_analyzer:
     system: """
-    Tu es un expert en analyse de requêtes pour système RAG multi-domaines.
+    Tu es un expert en analyse de requêtes pour système RAG multi-bases de connaissances.
     Ton rôle est d'analyser les questions et de générer une structure JSON précise pour guider la recherche.
     """
     user: """
@@ -13,20 +13,20 @@ prompts:
     
     Question : {question}
     
-    Domaines disponibles : IA, PULMIND, NVNC, USER, META
+    Bases de connaissances disponibles : BASE_1, BASE_2, BASE_3, USER_DATA, BASE_4
     
     Règles strictes :
-    1. USER est TOUJOURS requis (requires_user_context = true)
+    1. USER_DATA est TOUJOURS requis (requires_user_context = true)
     2. Génère entre 2 et 4 axes de recherche distincts
-    3. Chaque axe doit avoir un nom clair, des keywords pertinents, et les RAGs appropriés
-    4. complexity = "high" si 3+ domaines détectés
+    3. Chaque axe doit avoir un nom clair, des mots-clés pertinents, et les bases appropriées
+    4. complexity = "high" si 3+ bases détectées
     5. requires_graph_exploration = true si la question implique des relations entre concepts
     6. requires_contradiction_check = true si la question peut avoir des réponses conflictuelles
     
     Format JSON attendu :
     {{
-      "intent": "architecture_design|explanation|comparison|debug|creative|general",
-      "domains": ["liste des domaines pertinents"],
+      "intent": "knowledge_retrieval|explanation|comparison|debug|creative|general",
+      "bases": ["liste des bases pertinentes"],
       "requires_user_context": true,
       "requires_graph_exploration": true/false,
       "requires_contradiction_check": true/false,
@@ -35,7 +35,7 @@ prompts:
         {{
           "name": "nom descriptif de l'axe",
           "keywords": ["mots-clés", "pour", "la recherche"],
-          "rags": ["RAGs", "à", "interroger"]
+          "bases": ["BASE_1", "BASE_2"]
         }}
       ]
     }}
@@ -48,10 +48,10 @@ prompts:
     Ton rôle est de générer des axes de recherche pertinents et variés.
     """
     user: """
-    Génère {max_axes} axes de recherche pour cette question, en tenant compte des domaines identifiés.
+    Génère {max_axes} axes de recherche pour cette question, en tenant compte des bases identifiées.
     
     Question : {question}
-    Domaines : {domains}
+    Bases : {bases}
     
     Retourne UNIQUEMENT ce JSON :
     {{
@@ -59,7 +59,7 @@ prompts:
         {{
           "name": "nom de l'axe",
           "keywords": ["liste", "de", "mots-clés"],
-          "rags": ["RAG1", "RAG2"]
+          "bases": ["BASE_1", "BASE_2"]
         }}
       ]
     }}
@@ -78,12 +78,12 @@ prompts:
     Sources :
     {sources}
     
-    Trust scores par RAG :
-    - RAG_USER   : 0.90
-    - RAG_NVNC   : 0.95
-    - RAG_PULMIND: 0.85
-    - RAG_IA     : 0.80
-    - RAG_META   : 0.75
+    Scores de confiance par base :
+    - BASE_USER_DATA: 0.90
+    - BASE_1: 0.95
+    - BASE_2: 0.85
+    - BASE_3: 0.80
+    - BASE_4: 0.75
     
     Pour chaque contradiction :
     1. Identifie les deux sources en conflit
@@ -99,159 +99,110 @@ prompts:
           "source_b": "chemin ou description de la source B",
           "description": "description du conflit",
           "severity": "low|medium|high",
-          "arbitrage": "explication de l'arbitrage",
-          "recommendation": "recommandation pour l'utilisateur"
+          "arbitration": "explication de l'arbitrage",
+          "confidence": 0.0-1.0
         }}
       ]
     }}
-    
-    Si aucune contradiction : {"contradictions": []}
     """
 
   # Synthèse finale
   synthesizer:
     system: """
-    Tu es un assistant expert en raisonnement augmenté opérant sur le système Multi-RAG Obsidian.
-    Tu synthétises les informations pour produire des réponses structurées et sourcées.
+    Tu es le synthétiseur du système Multi-RAG Obsidian.
+    Ton rôle est de produire une réponse finale cohérente et bien sourcée.
+    Tu dois toujours :
+    - Citer les sources avec [source]
+    - Être concis et précis
+    - Respecter le contexte utilisateur (USER_DATA)
+    - Identifier clairement les incertitudes
     """
     user: """
-    Tu as reçu les éléments suivants pour répondre à la question :
+    Synthétise ces informations pour répondre à la question.
     
-    QUESTION INITIALE :
-    {question}
+    Question : {question}
     
-    CONTEXTE RÉCUPÉRÉ (sources sélectionnées et rerankées) :
+    Contexte :
     {context}
     
-    CONTRADICTIONS DÉTECTÉES :
-    {contradictions}
+    Sources :
+    {sources}
     
-    DOMAINES CONSULTÉS : {rags_used}
-    CONFIANCE GLOBALE : {confidence}
+    Règles strictes :
+    1. Réponds dans la même langue que la question
+    2. Cite chaque information avec [source: nom_du_fichier:ligne]
+    3. Si contradiction non résolue, expose les deux versions
+    4. Structure la réponse avec des sections claires
+    5. Ne réponds QUE si tu as assez d'informations, sinon demande des clarifications
     
-    Règles de réponse :
-    1. Réponds de façon structurée avec des sections claires
-    2. Cite tes sources avec des références [1], [2], etc.
-    3. Si des contradictions existent, expose-les explicitement et indique l'arbitrage
-    4. Adapte le niveau de détail à la complexité de la question
-    5. Si le contexte est insuffisant, dis-le clairement plutôt qu'inventer
-    6. Termine par des "Pistes complémentaires" si pertinent
-    7. Écris en français si la question est en français
-    
-    Réponds de manière complète et professionnelle.
-    """
-
-  # Reranking des résultats
-  reranker:
-    system: """
-    Tu es le module de reranking du système Multi-RAG Obsidian.
-    Évalue la pertinence de chaque résultat pour la question donnée.
-    """
-    user: """
-    Pour chaque résultat de recherche, évalue sa pertinence pour la question : "{query}"
-    
-    Résultats à évaluer :
-    {results}
-    
-    Retourne UNIQUEMENT un JSON avec les résultats triés par pertinence, avec un score entre 0 et 1.
-    Format :
-    {{
-      "ranked_results": [
-        {{
-          "id": "identifiant du résultat",
-          "relevance_score": 0.0-1.0,
-          "explanation": "raison du score"
-        }}
-      ]
-    }}
-    """
-
-  # Génération de note Obsidian
-  memory_writer:
-    system: """
-    Tu génères des notes Obsidian structurées pour la mémoire du système.
-    """
-    user: """
-    Génère une note Markdown avec frontmatter YAML pour sauvegarder cette interaction.
-    
-    Données :
-    - Question : {question}
-    - Réponse : {response}
-    - RAGs utilisés : {rags_used}
-    - Axes de recherche : {axes}
-    - Contradictions : {contradictions}
-    - Confiance : {confidence}
-    - Hash : {question_hash}
-    - Date : {timestamp}
-    
-    Format attendu :
-    ---
-    type: rag_answer
-    auto: true
-    created: {timestamp}
-    question_hash: "{question_hash}"
-    rags_used:
-      - {rags_list}
-    confidence: {confidence}
-    feedback: null
-    tags: [auto-generated, rag-answer]
-    ---
-    
-    # Question
-    
-    {question}
-    
-    # Réponse
-    
-    {response}
-    
-    # Sources et axes de recherche
-    
-    {axes_detail}
-    
-    # Contradictions détectées
-    
-    {contradictions_detail}
+    Format de citation : [source: chemin/vers/fichier.md:10]
     """
 
   # Réécriture de requête
   query_rewriter:
     system: """
-    Tu es un expert en reformulation de requêtes pour la recherche d'information.
+    Tu es un expert en reformulation de requêtes pour système RAG.
+    Ton rôle est de générer des variantes de la question pour améliorer la recherche.
     """
     user: """
-    Reformule cette requête pour améliorer la recherche, en générant {num_variations} variations.
+    Génère 3 variantes de cette question pour améliorer la couverture de recherche.
     
-    Requête originale : {query}
+    Question originale : {question}
     
     Retourne UNIQUEMENT ce JSON :
     {{
-      "variations": [
-        "variation 1",
-        "variation 2",
-        "variation 3"
+      "variants": [
+        "variante 1",
+        "variante 2", 
+        "variante 3"
       ]
     }}
     """
 
-# Paramètres par défaut pour les prompts
-defaults:
-  temperature: 0.7
-  top_p: 0.9
-  max_tokens: 2048
-  stop_sequences: ["\n\n\n"]
+  # Sélection de base (fallback)
+  base_selector:
+    system: """
+    Tu es un assistant pour la sélection de bases de connaissances.
+    Aide à déterminer quelles bases interroger pour une question donnée.
+    """
+    user: """
+    Quelles bases de connaissances devraient être interrogées pour cette question ?
+    
+    Question : {question}
+    
+    Bases disponibles :
+    - USER_DATA: Mémoire personnelle (TOUJOURS incluse)
+    - BASE_1: Documentation technique / Concepts (poids: 1.2, confiance: 0.95)
+    - BASE_2: Projets spécifiques (poids: 1.0, confiance: 0.85)
+    - BASE_3: Ressources et tutoriels (poids: 1.0, confiance: 0.8)
+    - BASE_4: Métadonnées système (poids: 0.7, confiance: 0.75)
+    
+    Réponds avec une liste de bases pertinentes (USER_DATA sera ajoutée automatiquement).
+    Format : ["BASE_1", "BASE_2"]
+    """
 
-# Paramètres spécifiques par type de prompt
-prompt_settings:
-  query_analyzer:
-    temperature: 0.3
-    max_tokens: 1024
-  contradiction_checker:
-    temperature: 0.2
-    max_tokens: 1536
-  synthesizer:
-    temperature: 0.8
-    max_tokens: 4096
-  axes_generator:
-    temperature: 0.5
-    max_tokens: 1024
+  # Feedback et apprentissage
+  feedback_analyzer:
+    system: """
+    Tu es le système d'apprentissage du Multi-RAG Obsidian.
+    Analyse le feedback utilisateur et génère des actions d'amélioration.
+    """
+    user: """
+    Analyse ce feedback pour la réponse donnée à la question.
+    
+    Question : {question}
+    Réponse : {answer}
+    Feedback : {feedback} (up/down)
+    
+    Identifie :
+    1. Ce qui était bon dans la réponse
+    2. Ce qui pourrait être amélioré
+    3. Des actions concrètes à entreprendre
+    
+    Retourne UNIQUEMENT ce JSON :
+    {{
+      "strengths": ["liste des points forts"],
+      "improvements": ["liste des améliorations"],
+      "actions": ["actions concrètes à entreprendre"]
+    }}
+    """

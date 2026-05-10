@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 class QueryRequest(BaseModel):
     question: str = Field(..., description="La question à poser au système")
     mode: str = Field(default="balanced", description="Mode de traitement: fast|balanced|deep")
-    rags: Optional[List[str]] = Field(default=None, description="Liste de RAGs spécifiques à interroger")
+    rags: Optional[List[str]] = Field(default=None, description="Liste de bases de connaissances spécifiques à interroger (ex: ['BASE_1', 'BASE_2'])")
     top_k: int = Field(default=12, ge=1, le=50, description="Nombre de résultats à retourner")
 
 
@@ -32,7 +32,7 @@ class SourceResult(BaseModel):
     text: str
     path: str
     score: float
-    rag: str
+    rag: str = Field(..., description="Nom de la base de connaissances source")
     chunk_index: int
     metadata: Dict[str, Any]
 
@@ -40,7 +40,7 @@ class SourceResult(BaseModel):
 class QueryResponse(BaseModel):
     answer: Optional[str] = None
     sources: List[SourceResult]
-    rags_used: List[str]
+    rags_used: List[str] = Field(default_factory=list, description="Liste des bases de connaissances utilisées")
     confidence: float
     query: str
     mode: str
@@ -117,33 +117,33 @@ async def query(
     Endpoint principal pour poser une question au système.
     
     Le pipeline :
-    1. Sélection des RAGs pertinents (USER toujours inclus)
-    2. Recherche hybride dans chaque RAG
+    1. Sélection des bases pertinentes (USER_DATA toujours inclus)
+    2. Recherche hybride dans chaque base
     3. Fusion des résultats (RRF)
     4. Reranking
     5. Génération de la réponse (optionnel avec LLM)
     """
     settings = get_settings()
     
-    # 1. Sélection des RAGs
+    # 1. Sélection des bases (rags)
     if request.rags:
         selected_rags = request.rags
     else:
-        # Sélection par défaut : USER + tous les autres
+        # Sélection par défaut : USER_DATA + toutes les autres bases configurées
         all_rags = list(rag_selector.config['rags'].keys())
-        selected_rags = [r for r in all_rags if r in ['USER', 'IA', 'PULMIND', 'NVNC', 'META']]
+        selected_rags = [r for r in all_rags if r in ['USER_DATA', 'BASE_1', 'BASE_2', 'BASE_3', 'BASE_4']]
     
-    # USER doit TOUJOURS être inclus
-    if 'USER' not in selected_rags:
-        selected_rags.insert(0, 'USER')
+    # USER_DATA doit TOUJOURS être inclus
+    if 'USER_DATA' not in selected_rags:
+        selected_rags.insert(0, 'USER_DATA')
     
-    logger.info(f"RAGs sélectionnés: {selected_rags}")
+    logger.info(f"Bases sélectionnées: {selected_rags}")
     
-    # 2. Recherche hybride dans chaque RAG
+    # 2. Recherche hybride dans chaque base
     all_results = []
-    for rag_name in selected_rags:
-        rag_cfg = rag_selector.config['rags'].get(rag_name, {})
-        collection = rag_cfg.get('collection', f'rag_{rag_name.lower()}')
+    for base_name in selected_rags:
+        base_cfg = rag_selector.config['rags'].get(base_name, {})
+        collection = base_cfg.get('collection', f'rag_{base_name.lower()}')
         
         try:
             results = hybrid_retriever.search(
@@ -152,14 +152,14 @@ async def query(
                 top_k=settings.retrieval.top_k_per_rag
             )
             
-            weight = rag_selector.get_weight(rag_name)
+            weight = rag_selector.get_weight(base_name)
             for r in results:
-                r.rag_name = rag_name
+                r.rag_name = base_name
                 r.weight = weight  # Add weight as attribute
             all_results.extend(results)
-            logger.info(f"{rag_name}: {len(results)} résultats")
+            logger.info(f"{base_name}: {len(results)} résultats")
         except Exception as e:
-            logger.warning(f"Erreur recherche {rag_name}: {e}")
+            logger.warning(f"Erreur recherche {base_name}: {e}")
             continue
     
     if not all_results:

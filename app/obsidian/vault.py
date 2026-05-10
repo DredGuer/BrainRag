@@ -103,7 +103,7 @@ class ObsidianVault:
         parts = list(relative.parts)
         if parts:
             domain = parts[0].upper()
-            if domain in ["USER", "IA", "PULMIND", "NVNC", "META"]:
+            if domain in ["USER_DATA", "BASE_1", "BASE_2", "BASE_3", "BASE_4"]:
                 return domain
         return None
     
@@ -112,7 +112,7 @@ class ObsidianVault:
         List all Markdown notes in the vault
         
         Args:
-            domain: Filter by domain (USER, IA, PULMIND, NVNC, META)
+            domain: Filter by base (USER_DATA, BASE_1, BASE_2, BASE_3, BASE_4)
             recursive: Search recursively
         
         Returns:

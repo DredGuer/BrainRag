@@ -7,7 +7,7 @@ app:
 
 vault:
   path: "./vault_example"
-  auto_generated_path: "./vault_example/USER/auto-generated"
+  auto_generated_path: "./vault_example/USER_DATA/auto-generated"
   supported_extensions: [".md"]
 
 qdrant:
@@ -18,13 +18,13 @@ qdrant:
 
 ollama:
   host: "http://localhost:11434"
-  default_model: "qwen3.5:9b"
-  reflection_model: "qwen3.5:9b"
-  synthesis_model: "qwen3.5:9b"
+  default_model: "YOUR_PREFERRED_MODEL"  # Ex: "mistral:7b", "llama3.1:8b", "qwen2.5:7b"
+  reflection_model: "YOUR_PREFERRED_MODEL"  # Modèle pour l'analyse et la réflexion
+  synthesis_model: "YOUR_PREFERRED_MODEL"  # Modèle pour la génération de réponses
   timeout: 120
 
 embeddings:
-  model: "nomic-embed-text:latest"
+  model: "YOUR_EMBEDDING_MODEL"  # Ex: "nomic-embed-text:latest" (768d) ou "nomic-embed-text-v2-moe:latest" (1024d)
   batch_size: 32
   cache_size: 2000
   device: "cpu"  # ou "cuda" si GPU disponible

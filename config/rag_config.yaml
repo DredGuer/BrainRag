@@ -1,89 +1,94 @@
 rags:
-  USER:
-    path: "vault_example/USER"
-    collection: "rag_user"
+  USER_DATA:
+    path: "vault_example/USER_DATA"
+    collection: "rag_user_data"
     required: true
     base_weight: 2.0
     trust_score: 0.9
-    description: "Mémoire personnelle utilisateur"
+    description: "Mémoire personnelle utilisateur - TOUJOURS inclus dans chaque requête"
     color: "#4CAF50"
     icon: "👤"
     
-  IA:
-    path: "vault_example/IA"
-    collection: "rag_ia"
-    required: false
-    base_weight: 1.0
-    trust_score: 0.8
-    description: "Connaissances IA, LLM, agents"
-    color: "#2196F3"
-    icon: "🤖"
-    
-  PULMIND:
-    path: "vault_example/PulMind"
-    collection: "rag_pulmind"
-    required: false
-    base_weight: 1.0
-    trust_score: 0.85
-    description: "Mémoire liée au projet PulMind"
-    color: "#9C27B0"
-    icon: "🧠"
-    
-  NVNC:
-    path: "vault_example/NVNC"
-    collection: "rag_nvnc"
+  BASE_1:
+    path: "vault_example/BASE_1"
+    collection: "rag_base_1"
     required: false
     base_weight: 1.2
     trust_score: 0.95
-    description: "Lore, univers et concepts NVNC"
+    description: "Votre première base de connaissances (ex: documentation technique, lore)"
     color: "#FF5722"
-    icon: "🌌"
+    icon: "📚"
     
-  META:
-    path: "vault_example/USER/meta"
+  BASE_2:
+    path: "vault_example/BASE_2"
+    collection: "rag_base_2"
+    required: false
+    base_weight: 1.0
+    trust_score: 0.85
+    description: "Votre deuxième base de connaissances (ex: projets, spécifications)"
+    color: "#9C27B0"
+    icon: "🗂️"
+    
+  BASE_3:
+    path: "vault_example/BASE_3"
+    collection: "rag_base_3"
+    required: false
+    base_weight: 1.0
+    trust_score: 0.8
+    description: "Votre troisième base de connaissances (ex: ressources, tutoriels)"
+    color: "#2196F3"
+    icon: "📖"
+    
+  BASE_4:
+    path: "vault_example/USER_DATA/meta"
     collection: "rag_meta"
     required: false
     base_weight: 0.7
     trust_score: 0.75
-    description: "Raisonnements précédents, erreurs, synthèses"
+    description: "Métadonnées du système (ex: raisonnements précédents, logs, erreurs)"
     color: "#607D8B"
     icon: "📊"
 
-# Mapping des domaines vers les RAGs à interroger
+# Mapping des domaines vers les bases à interroger
+# Personnalisez ces mappings selon vos besoins
 domain_rags:
-  IA: ["USER", "IA"]
-  PulMind: ["USER", "PulMind", "IA"]
-  NVNC: ["USER", "NVNC", "IA"]
-  USER: ["USER", "META"]
-  META: ["USER", "META", "IA"]
-  default: ["USER", "IA", "PulMind", "NVNC"]
+  # Exemple : si votre question concerne BASE_1, interroger USER_DATA + BASE_1 + BASE_3
+  base_1: ["USER_DATA", "BASE_1", "BASE_3"]
+  base_2: ["USER_DATA", "BASE_2", "BASE_3"]
+  base_3: ["USER_DATA", "BASE_3"]
+  user_data: ["USER_DATA", "BASE_4"]
+  meta: ["USER_DATA", "BASE_4", "BASE_3"]
+  # Configuration par défaut : interroger toutes les bases
+  default: ["USER_DATA", "BASE_1", "BASE_2", "BASE_3"]
 
-# Priorités de sélection (ordonne les RAGs non-requis)
+# Priorités de sélection (ordonne les bases non-requises)
+# Les bases avec un poids plus élevé seront interrogées en priorité
 selection_priority:
-  - NVNC
-  - PULMIND
-  - IA
-  - META
+  - BASE_1
+  - BASE_2
+  - BASE_3
+  - BASE_4
 
 # Poids dynamiques (peut être ajusté selon le contexte)
+# Si la question contient des mots-clés spécifiques, le poids des bases correspondantes est multiplié
 dynamic_weights:
-  # Si la question contient des mots-clés spécifiques, ajuster les poids
+  # Exemple : si la question contient "architecture", booster BASE_1
   keyword_boosts:
-    - keywords: ["architecture", "système", "conception", "design"]
-      boost_rags: ["IA"]
+    - keywords: ["architecture", "système", "conception", "design", "implémentation"]
+      boost_bases: ["BASE_1"]
       multiplier: 1.5
-    - keywords: ["lore", "univers", "canon", "NVNC"]
-      boost_rags: ["NVNC"]
+    - keywords: ["projet", "roadmap", "spécifications", "planification"]
+      boost_bases: ["BASE_2"]
       multiplier: 1.5
-    - keywords: ["PulMind", "projet", "recherche"]
-      boost_rags: ["PULMIND"]
+    - keywords: ["ressources", "tutoriel", "guide", "documentation"]
+      boost_bases: ["BASE_3"]
       multiplier: 1.5
-    - keywords: ["moi", "personnel", "mon", "ma", "mes"]
-      boost_rags: ["USER"]
+    - keywords: ["moi", "personnel", "mon", "ma", "mes", "préférences"]
+      boost_bases: ["USER_DATA"]
       multiplier: 1.2
 
 # Filtrage par domaine dans le graphe
+# Ne pas explorer les liens vers des bases non sélectionnées
 graph_filters:
-  # Ne pas explorer les liens vers des domaines non sélectionnés
   enabled: true
-  allowed_domains: ["USER", "IA", "PulMind", "NVNC"]
+  allowed_bases: ["USER_DATA", "BASE_1", "BASE_2", "BASE_3"]

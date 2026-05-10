@@ -500,15 +500,15 @@ class ObsidianGraph:
                 meta = self.node_metadata.get(node, {})
                 domain = meta.get("domain", "")
                 
-                # Color by domain
-                domain_colors = {
-                    "USER": "#4CAF50",
-                    "IA": "#2196F3",
-                    "PULMIND": "#9C27B0",
-                    "NVNC": "#FF5722",
-                    "META": "#607D8B",
+                # Color by base
+                base_colors = {
+                    "USER_DATA": "#4CAF50",
+                    "BASE_1": "#FF5722",
+                    "BASE_2": "#9C27B0",
+                    "BASE_3": "#2196F3",
+                    "BASE_4": "#607D8B",
                 }
-                color = domain_colors.get(domain, "#9E9E9E")
+                color = base_colors.get(domain, "#9E9E9E")
                 node_colors.append(color)
                 
                 # Use title for label (shortened)

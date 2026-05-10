@@ -170,8 +170,8 @@ def validate_frontmatter(frontmatter: Dict[str, Any]) -> Dict[str, Any]:
     else:
         validated["tags"] = []
     
-    # Validate domain
-    valid_domains = ["USER", "IA", "PULMIND", "NVNC", "META", None]
+    # Validate domain (base)
+    valid_domains = ["USER_DATA", "BASE_1", "BASE_2", "BASE_3", "BASE_4", None]
     if "domain" in validated and validated["domain"] not in valid_domains:
         validated["domain"] = validated["domain"].upper() if validated["domain"] else None
     

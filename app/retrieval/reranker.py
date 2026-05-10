@@ -160,9 +160,9 @@ class ScoreCalculator:
         return final_score, components
     
     def _calculate_user_bonus(self, result: Dict[str, Any]) -> float:
-        """Calculate bonus for USER RAG results"""
+        """Calculate bonus for USER_DATA base results"""
         rag_name = result.get("rag_name", "")
-        if rag_name == "USER":
+        if rag_name == "USER_DATA":
             return self.config.bonuses.get("user_rag_bonus", 0.1)
         return 0.0
     
