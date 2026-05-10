@@ -6,7 +6,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com/)
 [![Qdrant](https://img.shields.io/badge/Qdrant-vectorDB-orange.svg)](https://qdrant.tech/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0.html)
 
 ---
 
@@ -561,5 +561,27 @@ services:
 
 ## Licence
 
-MIT License — Copyright (c) 2025 NVNC
+**GNU Affero General Public License v3.0 (AGPL-3.0)**
+
+Copyright (C) 2025 Adrien Nault <contact@nvnc.fr>
+
+Ce projet est distribué sous la licence **AGPL-3.0**, une licence copyleft forte qui garantit :
+- La liberté d'utiliser, modifier et distribuer le logiciel
+- L'obligation de partager le code source des versions modifiées
+- La protection contre l'appropriation privée (trou de la licence AGPL)
+
+Pour plus de détails, consulter : [Licence AGPL-3.0 complète](https://www.gnu.org/licenses/agpl-3.0.html)
+
 **Email** : contact@nvnc.fr | **GitHub** : https://github.com/nvnc/multi-rag-obsidian
+
+---
+
+## Conditions d'utilisation supplémentaires
+
+> ⚠️ **Restriction commerciale**
+
+Toute utilisation commerciale de ce logiciel générant un **chiffre d'affaires annuel supérieur à 50 000€** doit faire l'objet d'un **accord écrit préalable** avec l'auteur.
+
+**Contact** : Adrien Nault — contact@nvnc.fr
+
+Cette restriction s'ajoute aux obligations de la licence AGPL-3.0 et ne limite pas les usages personnels, éducatifs ou les utilisations commerciales à faible volume.
