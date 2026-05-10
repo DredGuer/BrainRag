@@ -18,9 +18,9 @@ qdrant:
 
 ollama:
   host: "http://localhost:11434"
-  default_model: "mistral"
-  reflection_model: "mistral"
-  synthesis_model: "mistral-nemo"
+  default_model: "qwen3.5:9b"
+  reflection_model: "qwen3.5:9b"
+  synthesis_model: "qwen3.5:9b"
   timeout: 120
 
 embeddings:

@@ -14,7 +14,7 @@
 | Phase 1 | ✅ Terminée | Fondations (Qdrant, Indexation) |
 | Phase 2 | ✅ Terminée | Multi-RAG + Fusion RRF |
 | Phase 3 | ✅ Terminée | Graphe Obsidian |
-| Phase 4 | ✅ Partielle | API FastAPI + Query basique |
+| Phase 4 | ✅ Terminée | API FastAPI + Query basique |
 | Phase 5 | ⏳ | Boucle de réflexion |
 | Phase 6 | ⏳ | Mémoire cognitive |
 | Phase 7 | ⏳ | Contradiction Engine |
@@ -139,16 +139,16 @@ ollama serve
 ollama list
 ```
 
-### 4. Modèles Requemands
+### 4. Modèles Requis
 
-Le système utilise **`nomic-embed-text-v2-moe:latest`** pour les embeddings.
+Le système utilise **`nomic-embed-text:latest`** pour les embeddings (768 dimensions).
 
 ```bash
 # Vérifier si le modèle est installé
 ollama list
 
 # Si non, l'installer (le téléchargement est automatique au premier usage)
-ollama pull nomic-embed-text-v2-moe:latest
+ollama pull nomic-embed-text:latest
 ```
 
 ---
@@ -212,7 +212,7 @@ Le système supporte deux backends pour les embeddings :
 
 | Backend | Modèle | Avantage | Inconvénient |
 |---------|--------|----------|--------------|
-| **Ollama** | `nomic-embed-text-v2-moe:latest` | ✅ Pas de problèmes de cache, déjà installé | Latence réseau |
+| **Ollama** | `nomic-embed-text:latest` | ✅ Pas de problèmes de cache, déjà installé | Latence réseau |
 | SentenceTransformer | `BAAI/bge-m3` | ✅ Local, rapide | ❌ Problèmes de cache de fichiers |
 
 **Configuration actuelle :** `use_ollama: true` dans `config/settings.yaml`
@@ -221,7 +221,7 @@ Pour changer :
 ```yaml
 # Dans config/settings.yaml
 embeddings:
-  model: "nomic-embed-text-v2-moe:latest"
+  model: "nomic-embed-text:latest"
   use_ollama: true  # ou false pour SentenceTransformer
 ```
 
@@ -231,7 +231,7 @@ Pour utiliser un autre modèle Ollama :
 ```yaml
 # Dans config/settings.yaml
 embeddings:
-  model: "nomic-embed-text:latest"  # 768 dimensions
+  model: "nomic-embed-text-v2-moe:latest"  # 1024 dimensions
   use_ollama: true
 ```
 
@@ -321,6 +321,7 @@ curl http://localhost:6333/readyz
 - ✅ Mise à jour de `config/settings.yaml` pour utiliser Ollama embeddings
 - ✅ Ajout de `app/db/qdrant.py` (client singleton)
 - ✅ Ajout de `app/api/routes_query.py` (endpoints /query, /health, /rags)
+- ✅ Phase 4 terminée: API FastAPI + Query basique
 
 ---
 
@@ -331,6 +332,7 @@ curl http://localhost:6333/readyz
 3. **Indexer plus de notes** dans `vault_example/`
 4. **Implémenter la boucle de réflexion** (Phase 5)
 5. **Ajouter la mémoire cognitive** (Phase 6)
+6. **Implémenter le Contradiction Engine** (Phase 7)
 
 ---
 

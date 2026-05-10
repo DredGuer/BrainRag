@@ -180,16 +180,20 @@ class VectorRetriever:
             )
             qdrant_filter = params.to_qdrant_filter()
         
-        # Perform search
-        results = self.qdrant.search(
+        # Perform search - use query_points() for qdrant-client v1.x
+        # In v1.17.1, query() is for text search, query_points() is for vector search
+        results_raw = self.qdrant.query_points(
             collection_name=collection,
-            query_vector=query_vec.tolist(),
+            query=query_vec.tolist(),
             limit=top_k,
             with_payload=True,
             with_vectors=False,
-            filter=qdrant_filter,
+            query_filter=qdrant_filter,
             score_threshold=min_score,
         )
+        
+        # Convert QueryResponse to list of points (compatibility layer)
+        results = results_raw.points if results_raw and hasattr(results_raw, 'points') else results_raw
         
         # Convert to VectorResult
         vector_results = []

@@ -66,6 +66,7 @@ def get_hybrid_retriever() -> HybridRetriever:
         model_name=settings.embeddings.model,
         device=settings.embeddings.device
     )
+    vector_retriever.qdrant = qdrant  # Set qdrant client directly
     
     # Override with Ollama if configured
     if getattr(settings.embeddings, 'use_ollama', False):
@@ -77,10 +78,9 @@ def get_hybrid_retriever() -> HybridRetriever:
         # Monkey-patch the vector retriever to use Ollama
         vector_retriever.model = ollama_embedder
         vector_retriever.vector_size = ollama_embedder.vector_size
-        vector_retriever.qdrant = qdrant
-        # Override generate_query_vector
-        original_generate = vector_retriever.generate_query_vector
-        def ollama_generate(query: str):
+        # Override generate_query_vector to use Ollama
+        import numpy as np
+        def ollama_generate(query: str) -> np.ndarray:
             return ollama_embedder.embed(query)
         vector_retriever.generate_query_vector = ollama_generate
     else:
@@ -154,8 +154,8 @@ async def query(
             
             weight = rag_selector.get_weight(rag_name)
             for r in results:
-                r['rag'] = rag_name
-                r['weight'] = weight
+                r.rag_name = rag_name
+                r.weight = weight  # Add weight as attribute
             all_results.extend(results)
             logger.info(f"{rag_name}: {len(results)} résultats")
         except Exception as e:
@@ -169,9 +169,11 @@ async def query(
     result_lists = []
     weights = []
     for rag_name in selected_rags:
-        rag_results = [r for r in all_results if r.get('rag') == rag_name]
+        rag_results = [r for r in all_results if r.rag_name == rag_name]
         if rag_results:
-            result_lists.append(rag_results)
+            # Convert HybridResult to dict for fusion compatibility
+            rag_dicts = [r.to_dict() for r in rag_results]
+            result_lists.append(rag_dicts)
             weights.append(rag_selector.get_weight(rag_name))
     
     if len(result_lists) > 1:
@@ -180,14 +182,16 @@ async def query(
         fused_results = result_lists[0] if result_lists else []
     
     # 4. Reranking
-    ranked_results = reranker.rank(fused_results, query=request.question)
+    # Convert HybridResult to dict for reranker compatibility
+    fused_dicts = [r.to_dict() if hasattr(r, 'to_dict') else dict(r) for r in fused_results]
+    ranked_results = reranker.rerank(fused_dicts, query=request.question)
     
     # 5. Génération de la réponse avec LLM (optionnel)
     answer = None
     if request.mode in ["balanced", "deep"]:
         try:
             context = "\n\n".join([
-                f"[{i+1}] ({r.get('rag','?')}) {r.get('text', '')[:500]}"
+                f"[{i+1}] ({r.result.get('rag_name', '?') or '?'}) {r.result.get('text', '')[:500]}"
                 for i, r in enumerate(ranked_results[:settings.retrieval.final_top_k])
             ])
             prompt = f"""Tu es un assistant expert. Réponds à cette question en utilisant uniquement le contexte fourni.
@@ -206,17 +210,19 @@ Réponds de manière claire et sourcée."""
     # 6. Préparer la réponse
     sources = []
     for r in ranked_results[:request.top_k]:
+        # r is a RerankedResult which has result (dict), final_score, components
+        result_dict = r.result if hasattr(r, 'result') else r
         sources.append(SourceResult(
-            text=r.get('text', '')[:1000],
-            path=r.get('path', ''),
-            score=float(r.get('score', 0)),
-            rag=r.get('rag', 'UNKNOWN'),
-            chunk_index=r.get('chunk_index', 0),
-            metadata=r.get('metadata', {})
+            text=result_dict.get('text', '')[:1000],
+            path=result_dict.get('note_path', ''),
+            score=float(r.final_score if hasattr(r, 'final_score') else result_dict.get('combined_score', 0)),
+            rag=result_dict.get('rag_name', 'UNKNOWN'),
+            chunk_index=result_dict.get('chunk_index', 0),
+            metadata=result_dict.get('metadata', {})
         ))
     
     # Calculer la confiance moyenne
-    top_scores = [r.get('score', 0) for r in ranked_results[:5]]
+    top_scores = [r.final_score if hasattr(r, 'final_score') else 0 for r in ranked_results[:5]]
     confidence = round(sum(top_scores) / len(top_scores), 2) if top_scores else 0.0
     
     return QueryResponse(
