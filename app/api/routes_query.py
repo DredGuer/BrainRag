@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.retrieval.rag_selector import RAGSelector
 from app.retrieval.hybrid_retriever import HybridRetriever
 from app.retrieval.fusion import reciprocal_rank_fusion
-from app.retrieval.reranker import Reranker
+from app.retrieval.reranker import create_reranker, CompositeReranker
 from app.db.qdrant import get_qdrant_client
 from app.llm.ollama_client import OllamaClient
 from app.obsidian.graph import ObsidianGraph
@@ -52,15 +52,47 @@ def get_rag_selector() -> RAGSelector:
 
 
 def get_hybrid_retriever() -> HybridRetriever:
-    qdrant = get_qdrant_client()
+    from app.retrieval.vector_retriever import VectorRetriever
+    from app.retrieval.bm25_retriever import BM25Retriever
+    from app.db.qdrant import get_qdrant_client
+    
     settings = get_settings()
-    from sentence_transformers import SentenceTransformer
-    model = SentenceTransformer(settings.embeddings.model)
-    return HybridRetriever(qdrant, model)
+    qdrant = get_qdrant_client()
+    
+    # Create vector retriever
+    vector_retriever = VectorRetriever(
+        qdrant_host=settings.qdrant.host,
+        qdrant_port=settings.qdrant.port,
+        model_name=settings.embeddings.model,
+        device=settings.embeddings.device
+    )
+    
+    # Override with Ollama if configured
+    if getattr(settings.embeddings, 'use_ollama', False):
+        from app.indexing.ollama_embedder import OllamaEmbedder
+        ollama_embedder = OllamaEmbedder(
+            model=settings.embeddings.model,
+            host=settings.ollama.host
+        )
+        # Monkey-patch the vector retriever to use Ollama
+        vector_retriever.model = ollama_embedder
+        vector_retriever.vector_size = ollama_embedder.vector_size
+        vector_retriever.qdrant = qdrant
+        # Override generate_query_vector
+        original_generate = vector_retriever.generate_query_vector
+        def ollama_generate(query: str):
+            return ollama_embedder.embed(query)
+        vector_retriever.generate_query_vector = ollama_generate
+    else:
+        # Initialize with SentenceTransformer
+        vector_retriever.connect()
+    
+    bm25_retriever = BM25Retriever()
+    return HybridRetriever(vector_retriever, bm25_retriever)
 
 
-def get_reranker() -> Reranker:
-    return Reranker()
+def get_reranker() -> CompositeReranker:
+    return create_reranker()
 
 
 def get_ollama_client() -> OllamaClient:

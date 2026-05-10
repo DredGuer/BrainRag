@@ -147,8 +147,6 @@ class Indexer:
         """Close connections"""
         if self.qdrant:
             self.qdrant.close()
-        if self.cache:
-            self.cache.clear()
     
     def __enter__(self):
         self.connect()
@@ -481,9 +479,9 @@ class Indexer:
         
         return {
             "name": collection_name,
-            "vectors_count": info.vectors_count,
-            "vector_size": info.config.params.vectors.size,
-            "distance": info.config.params.vectors.distance,
+            "vectors_count": getattr(info, 'points_count', 0),
+            "vector_size": getattr(info.config.params.vectors, 'size', None),
+            "distance": getattr(info.config.params.vectors, 'distance', None),
         }
     
     def list_collections(self) -> List[str]:

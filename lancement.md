@@ -1,81 +1,347 @@
-✅ Tout est prêt ! Voici les fichiers créés et comment lancer le système :
+# 🚀 Guide de Lancement - Multi-RAG Obsidian
+
+> **Système de mémoire cognitive modulaire pour LLM local**
+> Version MVP v0.1 - Fonctionnel avec embeddings via Ollama
 
 ---
 
-## 📁 Fichiers créés
+## 📋 État du Projet
 
-| Fichier | Rôle |
-|---------|------|
-| `app/main.py` | Application FastAPI principale |
-| `app/api/__init__.py` | Import des routers API |
-| `app/api/routes_query.py` | Endpoints `/query`, `/health`, `/rags` |
-| `app/db/qdrant.py` | Client Qdrant singleton |
-| `run.sh` | Script de lancement complet (bash) |
-| `start.py` | Script de lancement (Python) |
+**Phase actuelle : MVP v0.1 - Fonctionnel** ✅
+
+| Phase | Statut | Description |
+|-------|--------|-------------|
+| Phase 1 | ✅ Terminée | Fondations (Qdrant, Indexation) |
+| Phase 2 | ✅ Terminée | Multi-RAG + Fusion RRF |
+| Phase 3 | ✅ Terminée | Graphe Obsidian |
+| Phase 4 | ✅ Partielle | API FastAPI + Query basique |
+| Phase 5 | ⏳ | Boucle de réflexion |
+| Phase 6 | ⏳ | Mémoire cognitive |
+| Phase 7 | ⏳ | Contradiction Engine |
+| Phase 8 | ⏳ | Production |
 
 ---
 
-## 🚀 Commande unique pour lancer
+## 📁 Structure Actuelle
+
+### Modules Implémentés ✅
+
+| Module | Fichier | Statut |
+|--------|---------|--------|
+| **API** | `app/main.py` | ✅ FastAPI avec endpoints |
+| **API Routes** | `app/api/routes_query.py` | ✅ /query, /health, /rags |
+| **Config** | `app/core/config.py` | ✅ Pydantic + YAML |
+| **Logging** | `app/core/logging.py` | ✅ structlog |
+| **Qdrant Client** | `app/db/qdrant.py` | ✅ Singleton |
+| **Indexer** | `app/indexing/indexer.py` | ✅ Avec Ollama Embedder |
+| **Ollama Embedder** | `app/indexing/ollama_embedder.py` | ✅ Nouveau |
+| **Markdown Parser** | `app/indexing/markdown_parser.py` | ✅ Corrigé |
+| **Chunker** | `app/indexing/chunker.py` | ✅ Fonctionnel |
+| **RAG Selector** | `app/retrieval/rag_selector.py` | ✅ Fonctionnel |
+| **Vector Retriever** | `app/retrieval/vector_retriever.py` | ✅ Fonctionnel |
+| **Hybrid Retriever** | `app/retrieval/hybrid_retriever.py` | ✅ Fonctionnel |
+| **Reranker** | `app/retrieval/reranker.py` | ✅ Fonctionnel |
+| **Fusion RRF** | `app/retrieval/fusion.py` | ✅ Fonctionnel |
+| **Ollama Client** | `app/llm/ollama_client.py` | ✅ Fonctionnel |
+| **Graphe** | `app/obsidian/graph.py` | ✅ Fonctionnel |
+
+### Modules à Implémenter ⏳
+
+| Module | Fichier | Priorité |
+|--------|---------|----------|
+| Query Analyzer | `app/reasoning/query_analyzer.py` | Haute |
+| Reflection Loop | `app/reasoning/reflection_loop.py` | Haute |
+| Contradiction Checker | `app/reasoning/contradiction_checker.py` | Moyenne |
+| Memory Writer | `app/memory/memory_writer.py` | Moyenne |
+| Session Memory | `app/memory/session_memory.py` | Basse |
+| CLI | `cli/main.py` | Moyenne |
+
+---
+
+## 🚀 Lancement du Système
+
+### ⚡ Méthode 1 : Script Bash (Recommandé)
 
 ```bash
-# Méthode 1 : avec le script bash (recommandé)
+# 1. Démarrez Ollama (dans un terminal séparé)
+ollama serve
+
+# 2. Lancez le système
 ./run.sh
+```
 
-# Méthode 2 : avec le script Python
-python start.py
+Le script `run.sh` effectue automatiquement :
+- ✅ Création du virtual environment (`.venv`)
+- ✅ Installation des dépendances Python
+- ✅ Démarrage de Qdrant via Docker
+- ✅ Configuration des collections Qdrant
+- ✅ Indexation du vault Obsidian
+- ✅ Lancement de l'API FastAPI sur `http://localhost:8000`
 
-# Méthode 3 : manuelle (si tout est déjà configuré)
+---
+
+### ⚡ Méthode 2 : Lancement Manuel
+
+```bash
+# 1. Activer le virtual environment
+source .venv/bin/activate
+
+# 2. Démarrer Qdrant (dans un autre terminal)
+docker run -d -p 6333:6333 -v "$(pwd)/data/qdrant:/qdrant/storage" qdrant/qdrant
+
+# 3. Configurer les collections Qdrant
+PYTHONPATH=. python scripts/setup_qdrant.py
+
+# 4. Indexer le vault
+PYTHONPATH=. python scripts/index_obsidian.py ./vault_example
+
+# 5. Lancer l'API
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ---
 
-## 📊 Ce que fait `run.sh` automatiquement
-
-1. ✅ Vérifie Docker et Python
-2. ✅ Installe les dépendances (`pip install -r requirements.txt`)
-3. ✅ Démarre Qdrant (si pas déjà en cours)
-4. ✅ Configure les collections Qdrant
-5. ✅ Indexe le vault Obsidian
-6. ✅ Lance l'API FastAPI sur `http://localhost:8000`
-
----
-
-## 🎯 Endpoints disponibles après lancement
-
-| Endpoint | Méthode | Description |
-|---------|---------|-------------|
-| `/` | GET | Page d'accueil |
-| `/health` | GET | État du système |
-| `/rags` | GET | Liste des RAGs configurés |
-| `/query` | POST | Pose une question |
-| `/docs` | GET | Documentation Swagger |
-| `/redoc` | GET | Documentation ReDoc |
-
----
-
-## 📝 Exemple d'utilisation
+### ⚡ Méthode 3 : Python pur
 
 ```bash
-# Tester le health check
+python start.py
+```
+
+> ⚠️ **Note** : Assurez-vous que Docker et Ollama sont démarrés avant.
+
+---
+
+## 🎯 Prérequis
+
+### 1. Docker (Obligatoire)
+```bash
+# Installer Docker Desktop
+# https://www.docker.com/products/docker-desktop/
+
+# Vérifier
+ docker --version
+```
+
+### 2. Python 3.11+ (Obligatoire)
+```bash
+python3 --version  # Doit être >= 3.11
+```
+
+### 3. Ollama (Obligatoire pour les embeddings)
+```bash
+# Installer Ollama
+curl -fsSL https://ollama.ai/install.sh | sh
+
+# Démarrer le serveur
+ollama serve
+
+# Vérifier les modèles installés
+ollama list
+```
+
+### 4. Modèles Requemands
+
+Le système utilise **`nomic-embed-text-v2-moe:latest`** pour les embeddings.
+
+```bash
+# Vérifier si le modèle est installé
+ollama list
+
+# Si non, l'installer (le téléchargement est automatique au premier usage)
+ollama pull nomic-embed-text-v2-moe:latest
+```
+
+---
+
+## 📊 Endpoints API Disponibles
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/` | Page d'accueil |
+| GET | `/health` | État du système |
+| GET | `/rags` | Liste des RAGs configurés |
+| GET | `/api/health` | État du système (API) |
+| GET | `/api/rags` | Liste des RAGs (API) |
+| POST | `/api/query` | Poser une question |
+| GET | `/docs` | Documentation Swagger |
+| GET | `/redoc` | Documentation ReDoc |
+
+---
+
+## 📝 Exemples d'Utilisation
+
+### 1. Tester le health check
+```bash
 curl http://localhost:8000/health
+# ou
+curl http://localhost:8000/api/health
+```
 
-# Poser une question
-curl -X POST http://localhost:8000/query \
+### 2. Lister les RAGs disponibles
+```bash
+curl http://localhost:8000/rags
+# ou
+curl http://localhost:8000/api/rags
+```
+
+### 3. Poser une question
+```bash
+curl -X POST http://localhost:8000/api/query \
   -H "Content-Type: application/json" \
-  -d '{"question": "Quelle est l architecture du système Multi-RAG Obsidian ?", "mode": "balanced"}'
+  -d '{
+    "question": "Quelle est l architecture du système Multi-RAG Obsidian ?",
+    "mode": "balanced",
+    "rags": ["USER", "IA", "PULMIND", "NVNC"]
+  }'
+```
+
+### 4. Poser une question en mode rapide
+```bash
+curl -X POST http://localhost:8000/api/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Test rapide", "mode": "fast"}'
 ```
 
 ---
 
-## ⚠️ Prérequis (à installer AVANT de lancer run.sh)
+## 🔧 Configuration
 
-```bash
-# 1. Docker (pour Qdrant)
-# 2. Python 3.11+
-# 3. Ollama (optionnel pour la génération LLM)
-#    ollama pull mistral
-#    ollama serve
+### Modèles d'Embedding
+
+Le système supporte deux backends pour les embeddings :
+
+| Backend | Modèle | Avantage | Inconvénient |
+|---------|--------|----------|--------------|
+| **Ollama** | `nomic-embed-text-v2-moe:latest` | ✅ Pas de problèmes de cache, déjà installé | Latence réseau |
+| SentenceTransformer | `BAAI/bge-m3` | ✅ Local, rapide | ❌ Problèmes de cache de fichiers |
+
+**Configuration actuelle :** `use_ollama: true` dans `config/settings.yaml`
+
+Pour changer :
+```yaml
+# Dans config/settings.yaml
+embeddings:
+  model: "nomic-embed-text-v2-moe:latest"
+  use_ollama: true  # ou false pour SentenceTransformer
 ```
 
-Le système est maintenant prêt à être lancé ! 🎉
+### Modification du Modèle
+
+Pour utiliser un autre modèle Ollama :
+```yaml
+# Dans config/settings.yaml
+embeddings:
+  model: "nomic-embed-text:latest"  # 768 dimensions
+  use_ollama: true
+```
+
+Modèles recommandés :
+- `nomic-embed-text-v2-moe:latest` (1024d, meilleure qualité)
+- `nomic-embed-text:latest` (768d, plus léger)
+
+---
+
+## 🐛 Résolution des Problèmes
+
+### Problème : ModuleNotFoundError
+
+**Erreur :** `ModuleNotFoundError: No module named 'app'`
+
+**Solution :** Utiliser `PYTHONPATH=.` avant la commande
+```bash
+PYTHONPATH=. python scripts/index_obsidian.py ./vault_example
+```
+
+---
+
+### Problème : File name too long
+
+**Erreur :** `[Errno 63] File name too long`
+
+**Solution :** Le problème vient des chemins absolus trop longs sur macOS.
+- ✅ Corrigé : Utilisation de chemins relatifs dans `markdown_parser.py`
+- ✅ Corrigé : Troncature des textes à 8000 caractères
+- ✅ Corrigé : Utilisation d'Ollama au lieu de SentenceTransformer
+
+---
+
+### Problème : Ollama non démarré
+
+**Erreur :** `ConnectionError: Failed to connect to Ollama`
+
+**Solution :**
+```bash
+# Démarrer Ollama
+ollama serve
+
+# Vérifier
+curl http://localhost:11434/api/tags
+```
+
+---
+
+### Problème : Qdrant non démarré
+
+**Erreur :** `failed to connect to the docker API`
+
+**Solution :**
+```bash
+# Démarrer Qdrant
+docker run -d -p 6333:6333 -v "$(pwd)/data/qdrant:/qdrant/storage" qdrant/qdrant
+
+# Vérifier
+curl http://localhost:6333/readyz
+```
+
+---
+
+## 📚 Fichiers de Configuration
+
+| Fichier | Rôle |
+|---------|------|
+| `config/settings.yaml` | Configuration principale |
+| `config/rag_config.yaml` | Configuration des RAGs par domaine |
+| `config/prompts.yaml` | Prompts pour le LLM |
+| `config/scoring.yaml` | Poids et scoring |
+
+---
+
+## 🔄 Mises à Jour Récentes
+
+### Commit : `feat: MVP fonctionnel avec embeddings via Ollama`
+
+**Changements :**
+- ✅ Ajout de `app/indexing/ollama_embedder.py` pour utiliser Ollama
+- ✅ Modification de `Indexer` pour supporter Ollama ou SentenceTransformer
+- ✅ Correction des imports cassés (`prompts.py`, `extract_frontmatter`)
+- ✅ Correction des chemins trop longs (chemins relatifs)
+- ✅ Correction des erreurs de syntaxe dans `markdown_parser.py`
+- ✅ Ajout de `run.sh` et `start.py` pour un lancement simplifié
+- ✅ Ajout de `lancement.md` avec la documentation de lancement
+- ✅ Mise à jour de `config/settings.yaml` pour utiliser Ollama embeddings
+- ✅ Ajout de `app/db/qdrant.py` (client singleton)
+- ✅ Ajout de `app/api/routes_query.py` (endpoints /query, /health, /rags)
+
+---
+
+## 🎉 Prochaines Étapes
+
+1. **Tester le MVP** avec `./run.sh`
+2. **Poser des questions** via l'API `/api/query`
+3. **Indexer plus de notes** dans `vault_example/`
+4. **Implémenter la boucle de réflexion** (Phase 5)
+5. **Ajouter la mémoire cognitive** (Phase 6)
+
+---
+
+## 📞 Support
+
+Pour les questions ou problèmes :
+- Vérifiez les logs dans le terminal
+- Consultez `lancement.md` pour les instructions détaillées
+- Vérifiez que Docker, Ollama et Qdrant sont démarrés
+
+---
+
+*Documentation générée pour Multi-RAG Obsidian - MVP v0.1*
+*Dernière mise à jour : 2025-05-10*

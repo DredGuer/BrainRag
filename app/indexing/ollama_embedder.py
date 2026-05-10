@@ -12,6 +12,8 @@ import numpy as np
 from typing import List, Optional
 from pathlib import Path
 
+import httpx
+
 from app.llm.ollama_client import OllamaClient
 from app.core.logging import get_logger
 
@@ -52,6 +54,7 @@ class OllamaEmbedder:
                 "nomic-embed-text-v2-moe": 1024,
                 "nomic-embed-text-v2-moe:latest": 1024,
             }
+            # Default to 768 for Ollama models (most are 768)
             self._vector_size = model_sizes.get(self.model, 768)
         return self._vector_size
     

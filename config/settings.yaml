@@ -24,7 +24,7 @@ ollama:
   timeout: 120
 
 embeddings:
-  model: "nomic-embed-text-v2-moe:latest"
+  model: "nomic-embed-text:latest"
   batch_size: 32
   cache_size: 2000
   device: "cpu"  # ou "cuda" si GPU disponible

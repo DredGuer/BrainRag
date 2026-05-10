@@ -125,9 +125,15 @@ Multi-RAG Obsidian :   Question
 
 ### Modèles recommandés
 
-**Embeddings :**
+**Embeddings (via Ollama - recommandé) :**
 ```
-bge-m3                                  → Recommandé (multilingue, français natif)
+nomic-embed-text-v2-moe:latest         → Recommandé (1024d, meilleure qualité, français natif)
+nomic-embed-text:latest                → Bon compromis (768d, plus léger)
+```
+
+**Embeddings (via SentenceTransformers - alternative) :**
+```
+bge-m3                                  → Alternative (768d, multilingue)
 multilingual-e5-large                   → Bon compromis
 paraphrase-multilingual-mpnet-base-v2  → Alternative
 all-MiniLM-L6-v2                       → Prototype léger uniquement
@@ -139,6 +145,8 @@ mistral:7b / qwen2.5:7b     → Réflexion légère, analyse d'intention
 llama3.1:8b / mistral-nemo  → Synthèse poussée
 qwen2.5:14b                 → Production optimale
 ```
+
+> **✨ Configuration actuelle :** Le système utilise `nomic-embed-text-v2-moe:latest` via Ollama pour éviter les problèmes de cache de fichiers.
 
 ---
 

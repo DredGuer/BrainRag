@@ -208,7 +208,7 @@ def parse_note(file_path: Path) -> ParsedNote:
         content = f.read()
     
     # Parse frontmatter
-    post = frontmatter.load(content)
+    post = frontmatter.loads(content)
     metadata = dict(post.metadata) if post.metadata else {}
     
     # Extract information

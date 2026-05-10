@@ -34,6 +34,7 @@ class EmbeddingsConfig(BaseSettings):
     batch_size: int = 32
     cache_size: int = 2000
     device: str = "cpu"  # or "cuda"
+    use_ollama: bool = False
 
 
 class ChunkingConfig(BaseSettings):
@@ -202,17 +203,9 @@ class Settings(BaseSettings):
         with open(yaml_path, "r", encoding="utf-8") as f:
             yaml_data = yaml.safe_load(f) or {}
         
-        # Flatten nested YAML data for Pydantic
-        flat_data = cls._flatten_dict(yaml_data)
-        
-        # Convert to environment variable format (uppercase, underscores)
-        env_data = {}
-        for key, value in flat_data.items():
-            env_key = key.upper().replace(".", "_").replace("-", "_")
-            env_data[env_key] = value
-        
-        # Create instance with YAML data
-        return cls(**flat_data)
+        # Pydantic Settings can handle nested dicts directly
+        # We just need to ensure all required fields are present
+        return cls(**yaml_data)
     
     @staticmethod
     def _flatten_dict(d: Dict[str, Any], parent_key: str = "", sep: str = ".") -> Dict[str, Any]:
@@ -264,10 +257,6 @@ def get_settings() -> Settings:
                 break
         else:
             _settings = Settings()
-        
-        # Apply environment variable overrides
-        _settings = Settings()
-        
     return _settings
 
 

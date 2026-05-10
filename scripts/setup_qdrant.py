@@ -47,9 +47,24 @@ def get_vector_size(model_name: str) -> int:
         "multilingual-e5-base": 768,
         "paraphrase-multilingual-mpnet-base-v2": 768,
         "all-MiniLM-L6-v2": 384,
+        # Ollama models
+        "nomic-embed-text": 768,
+        "nomic-embed-text:latest": 768,
+        "nomic-embed-text-v2-moe": 1024,
+        "nomic-embed-text-v2-moe:latest": 1024,
     }
     
-    return model_sizes.get(model_name, 768)
+    # Try exact match first
+    if model_name in model_sizes:
+        return model_sizes[model_name]
+    
+    # Try without :latest suffix
+    if model_name.endswith(":latest"):
+        base_name = model_name[:-7]
+        if base_name in model_sizes:
+            return model_sizes[base_name]
+    
+    return model_sizes.get(model_name, 1024)  # Default to 1024 for Ollama models
 
 
 def create_collection(client: QdrantClient, collection_name: str, vector_size: int) -> bool:

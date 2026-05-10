@@ -8,7 +8,13 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Union
 from collections import defaultdict, deque
 
 import networkx as nx
-import matplotlib.pyplot as plt
+
+# Optional import for visualization
+try:
+    import matplotlib.pyplot as plt
+    HAS_MATPLOTLIB = True
+except ImportError:
+    HAS_MATPLOTLIB = False
 
 from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
@@ -87,9 +93,9 @@ class ObsidianGraph:
     Builds and manages the Obsidian wikilink graph
     """
     
-    def __init__(self, vault_path: Optional[Path] = None):
+    def __init__(self, vault_path: Optional[Union[Path, str]] = None):
         self.settings = get_settings()
-        self.vault_path = vault_path or Path(self.settings.vault.path)
+        self.vault_path = Path(vault_path) if vault_path else Path(self.settings.vault.path)
         self.auto_generated_path = Path(self.settings.vault.auto_generated_path)
         
         # NetworkX graph
@@ -476,6 +482,10 @@ class ObsidianGraph:
             output_path: Path to save the visualization
             show: Whether to display the graph
         """
+        if not HAS_MATPLOTLIB:
+            logger.warning("Matplotlib not available, cannot visualize graph")
+            return
+        
         try:
             plt.figure(figsize=(12, 12))
             
