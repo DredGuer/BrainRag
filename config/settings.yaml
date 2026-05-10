@@ -18,13 +18,13 @@ qdrant:
 
 ollama:
   host: "http://localhost:11434"
-  default_model: "YOUR_PREFERRED_MODEL"  # Ex: "mistral:7b", "llama3.1:8b", "qwen2.5:7b"
-  reflection_model: "YOUR_PREFERRED_MODEL"  # Modèle pour l'analyse et la réflexion
-  synthesis_model: "YOUR_PREFERRED_MODEL"  # Modèle pour la génération de réponses
+  default_model: "mistral:7b"  # Changement recommandé : "YOUR_PREFERRED_MODEL" (ex: "llama3.1:8b", "qwen2.5:7b")
+  reflection_model: "mistral:7b"  # Modèle pour l'analyse et la réflexion
+  synthesis_model: "mistral:7b"  # Modèle pour la génération de réponses
   timeout: 120
 
 embeddings:
-  model: "YOUR_EMBEDDING_MODEL"  # Ex: "nomic-embed-text:latest" (768d) ou "nomic-embed-text-v2-moe:latest" (1024d)
+  model: "nomic-embed-text:latest"  # Changement recommandé : "YOUR_EMBEDDING_MODEL" (ex: "nomic-embed-text-v2-moe:latest")
   batch_size: 32
   cache_size: 2000
   device: "cpu"  # ou "cuda" si GPU disponible
