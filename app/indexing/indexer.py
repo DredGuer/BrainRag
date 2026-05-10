@@ -2,9 +2,10 @@
 Indexer module for embedding and storing chunks in Qdrant
 """
 import uuid
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
@@ -17,7 +18,6 @@ from qdrant_client.models import (
     FieldCondition,
     MatchValue,
 )
-from sentence_transformers import SentenceTransformer
 
 from .chunker import Chunk
 from .markdown_parser import ParsedNote
@@ -26,6 +26,9 @@ from ..core.logging import get_logger
 
 
 logger = get_logger("indexer")
+
+# Type alias for embedder
+EmbedderType = Union["SentenceTransformer", "OllamaEmbedder"]
 
 
 @dataclass
@@ -75,16 +78,19 @@ class EmbeddingCache:
 class Indexer:
     """
     Handles embedding generation and Qdrant indexing
+    Supports both SentenceTransformer and Ollama for embeddings
     """
     
     def __init__(
         self,
         qdrant_host: str = "localhost",
         qdrant_port: int = 6333,
-        model_name: str = "BAAI/bge-m3",
+        model_name: str = "nomic-embed-text-v2-moe:latest",
         batch_size: int = 32,
         cache_size: int = 2000,
         device: str = "cpu",
+        use_ollama: bool = True,
+        ollama_host: str = "http://localhost:11434",
     ):
         self.qdrant_host = qdrant_host
         self.qdrant_port = qdrant_port
@@ -92,11 +98,12 @@ class Indexer:
         self.batch_size = batch_size
         self.cache_size = cache_size
         self.device = device
+        self.use_ollama = use_ollama
+        self.ollama_host = ollama_host
         
         # Initialize components
         self.qdrant: Optional[QdrantClient] = None
-        self.model: Optional[SentenceTransformer] = None
-        self.cache: Optional[EmbeddingCache] = None
+        self.embedder: Optional[EmbedderType] = None
         self.vector_size: Optional[int] = None
     
     def connect(self) -> None:
@@ -104,12 +111,37 @@ class Indexer:
         logger.info("Connecting to Qdrant", host=self.qdrant_host, port=self.qdrant_port)
         self.qdrant = QdrantClient(host=self.qdrant_host, port=self.qdrant_port)
         
-        logger.info("Loading embedding model", model=self.model_name, device=self.device)
-        self.model = SentenceTransformer(self.model_name, device=self.device)
-        self.vector_size = self.model.get_sentence_embedding_dimension()
+        # Load embedder (Ollama or SentenceTransformer)
+        if self.use_ollama:
+            from .ollama_embedder import OllamaEmbedder
+            logger.info("Loading Ollama embedder", model=self.model_name)
+            self.embedder = OllamaEmbedder(
+                model=self.model_name,
+                host=self.ollama_host
+            )
+            self.vector_size = self.embedder.vector_size
+        else:
+            import os
+            from sentence_transformers import SentenceTransformer
+            
+            # Configure short paths for all caching
+            os.environ['SENTENCE_TRANSFORMERS_HOME'] = '/tmp/st'
+            os.environ['TRANSFORMERS_CACHE'] = '/tmp/tf_cache'
+            for d in ['/tmp/st', '/tmp/tf_cache']:
+                os.makedirs(d, exist_ok=True)
+            
+            logger.info("Loading SentenceTransformer model", model=self.model_name, device=self.device)
+            self.embedder = SentenceTransformer(
+                self.model_name, 
+                device=self.device,
+                cache_folder='/tmp/st'
+            )
+            try:
+                self.vector_size = self.embedder.get_embedding_dimension()
+            except AttributeError:
+                self.vector_size = self.embedder.get_sentence_embedding_dimension()
         
-        self.cache = EmbeddingCache(max_size=self.cache_size)
-        logger.info("Indexer initialized", vector_size=self.vector_size)
+        logger.info("Indexer initialized", vector_size=self.vector_size, use_ollama=self.use_ollama)
     
     def close(self) -> None:
         """Close connections"""
@@ -165,15 +197,17 @@ class Indexer:
         Returns:
             Embedding vector
         """
-        if self.cache:
-            cached = self.cache.get(text)
-            if cached is not None:
-                return cached
+        # Truncate text to avoid sentence-transformers filesystem issues
+        # Truncate text to avoid model token limits
+        if text and len(text) > 8000:
+            text = text[:8000]
         
-        embedding = self.model.encode(text, convert_to_tensor=False)
-        
-        if self.cache:
-            self.cache.set(text, embedding)
+        # Use the configured embedder (Ollama or SentenceTransformer)
+        if self.use_ollama:
+            embedding = self.embedder.embed(text)
+        else:
+            # Legacy SentenceTransformer path
+            embedding = self.embedder.encode(text, convert_to_tensor=False)
         
         return embedding
     
@@ -187,36 +221,18 @@ class Indexer:
         Returns:
             List of embedding vectors
         """
-        # Check cache first
-        uncached = []
-        results = []
-        uncached_indices = []
-        
-        for idx, text in enumerate(texts):
-            if self.cache:
-                cached = self.cache.get(text)
-                if cached is not None:
-                    results.append(cached)
-                    continue
-            uncached.append(text)
-            uncached_indices.append(idx)
-        
-        # Generate embeddings for uncached texts
-        if uncached:
-            embeddings = self.model.encode(
-                uncached,
+        # Use the configured embedder
+        if self.use_ollama:
+            # Ollama doesn't support batch, process sequentially
+            return self.embedder.embed_batch(texts)
+        else:
+            # SentenceTransformer supports batch
+            return self.embedder.encode(
+                texts,
                 batch_size=self.batch_size,
                 show_progress_bar=False,
                 convert_to_tensor=False,
             )
-            
-            # Store in cache and results
-            for idx, (text, embedding) in enumerate(zip(uncached, embeddings)):
-                if self.cache:
-                    self.cache.set(text, embedding)
-                results[uncached_indices[idx]] = embedding
-        
-        return results
     
     def index_chunk(self, chunk: Chunk, collection_name: str) -> IndexedChunk:
         """
@@ -237,9 +253,12 @@ class Indexer:
         # Create point
         point_id = str(uuid.uuid4())
         
-        # Prepare payload
+        # Prepare payload - truncate text to avoid filesystem/DB limits
+        # Store first 2000 chars of text (enough for most use cases)
+        truncated_text = chunk.text[:2000] if chunk.text else ""
+        
         payload = {
-            "text": chunk.text,
+            "text": truncated_text,
             "note_path": chunk.note_path,
             "chunk_index": chunk.chunk_index,
             **chunk.metadata,

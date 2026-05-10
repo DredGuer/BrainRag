@@ -142,7 +142,7 @@ def extract_domain(path: str, metadata: Dict[str, Any]) -> Optional[str]:
     # Then check path
     path_lower = path.lower()
     for domain in ['user', 'ia', 'pulmind', 'nvnc', 'meta']:
-        if f'/{domain}/' in path_lower or f'\{domain}\' in path_lower:
+        if f"/{domain}/" in path_lower or f"\\{domain}\\" in path_lower:
             return domain.upper()
     
     return None
@@ -238,8 +238,12 @@ def parse_note(file_path: Path) -> ParsedNote:
     else:
         recency_score = 0.2
     
+    # Use relative path to avoid filesystem length limits
+    import os
+    relative_path = os.path.relpath(file_path, start=Path.cwd())
+    
     return ParsedNote(
-        path=str(file_path),
+        path=relative_path,
         title=title,
         content=post.content,
         metadata=metadata,
@@ -299,7 +303,7 @@ def get_note_domain(file_path: Path) -> Optional[str]:
     """
     path_str = str(file_path).lower()
     for domain in ['user', 'ia', 'pulmind', 'nvnc', 'meta']:
-        if f'/{domain}/' in path_str or f'\{domain}\' in path_str:
+        if f"/{domain}/" in path_str or f"\\{domain}\\" in path_str:
             return domain.upper()
     return None
 

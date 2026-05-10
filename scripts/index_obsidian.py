@@ -62,7 +62,7 @@ def get_domain_from_path(file_path: Path) -> Optional[str]:
     """
     path_str = str(file_path).lower()
     for domain in ['user', 'ia', 'pulmind', 'nvnc', 'meta']:
-        if f'/{domain}/' in path_str or f'\{domain}\' in path_str:
+        if f'/{domain}/' in path_str or f'\\{domain}\\' in path_str:
             return domain.upper()
     return None
 
@@ -306,7 +306,8 @@ def main():
     chunk_size = args.chunk_size or settings.chunking.chunk_size
     overlap = args.overlap or settings.chunking.chunk_overlap
     
-    # Create indexer
+    # Create indexer with embedding configuration
+    use_ollama = getattr(settings.embeddings, 'use_ollama', True)
     indexer = Indexer(
         qdrant_host=settings.qdrant.host,
         qdrant_port=settings.qdrant.port,
@@ -314,6 +315,8 @@ def main():
         batch_size=settings.embeddings.batch_size,
         cache_size=settings.embeddings.cache_size,
         device=settings.embeddings.device,
+        use_ollama=use_ollama,
+        ollama_host=settings.ollama.host,
     )
     indexer.connect()
     

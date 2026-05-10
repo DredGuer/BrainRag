@@ -1,17 +1,8 @@
 """
 Reasoning modules for Multi-RAG Obsidian
-"""
-from .query_analyzer import QueryAnalyzer, IntentAnalysis
-from .reflection_loop import ReflectionLoop, ReflectionResult
-from .contradiction_checker import ContradictionChecker, Contradiction
-from .confidence import ConfidenceCalculator
 
-__all__ = [
-    "QueryAnalyzer",
-    "IntentAnalysis",
-    "ReflectionLoop",
-    "ReflectionResult",
-    "ContradictionChecker",
-    "Contradiction",
-    "ConfidenceCalculator",
-]
+NOTE: Les modules de reasoning ne sont pas encore implémentés.
+Ils seront ajoutés dans les prochaines phases (v0.4+).
+"""
+
+# __all__ = []  # Vide pour éviter les erreurs d'import

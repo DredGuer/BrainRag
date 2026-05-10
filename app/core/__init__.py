@@ -1,5 +1,5 @@
 """
-Core modules for Multi-RAG Obsidian
+Core utilities for Multi-RAG Obsidian.
 """
 from .config import Settings, get_settings
 from .logging import get_logger, setup_logging

@@ -24,10 +24,11 @@ ollama:
   timeout: 120
 
 embeddings:
-  model: "BAAI/bge-m3"
+  model: "nomic-embed-text-v2-moe:latest"
   batch_size: 32
   cache_size: 2000
   device: "cpu"  # ou "cuda" si GPU disponible
+  use_ollama: true  # Utiliser Ollama au lieu de SentenceTransformer
 
 chunking:
   chunk_size: 800

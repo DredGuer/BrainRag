@@ -1,0 +1,222 @@
+"""
+FastAPI routes for Multi-RAG Obsidian query endpoints.
+"""
+
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel, Field
+from typing import List, Optional, Dict, Any
+import logging
+
+from app.core.config import get_settings
+from app.retrieval.rag_selector import RAGSelector
+from app.retrieval.hybrid_retriever import HybridRetriever
+from app.retrieval.fusion import reciprocal_rank_fusion
+from app.retrieval.reranker import Reranker
+from app.db.qdrant import get_qdrant_client
+from app.llm.ollama_client import OllamaClient
+from app.obsidian.graph import ObsidianGraph
+
+router = APIRouter(prefix="/api", tags=["query"])
+logger = logging.getLogger(__name__)
+
+
+# Models
+class QueryRequest(BaseModel):
+    question: str = Field(..., description="La question à poser au système")
+    mode: str = Field(default="balanced", description="Mode de traitement: fast|balanced|deep")
+    rags: Optional[List[str]] = Field(default=None, description="Liste de RAGs spécifiques à interroger")
+    top_k: int = Field(default=12, ge=1, le=50, description="Nombre de résultats à retourner")
+
+
+class SourceResult(BaseModel):
+    text: str
+    path: str
+    score: float
+    rag: str
+    chunk_index: int
+    metadata: Dict[str, Any]
+
+
+class QueryResponse(BaseModel):
+    answer: Optional[str] = None
+    sources: List[SourceResult]
+    rags_used: List[str]
+    confidence: float
+    query: str
+    mode: str
+
+
+# Dependencies
+def get_rag_selector() -> RAGSelector:
+    return RAGSelector()
+
+
+def get_hybrid_retriever() -> HybridRetriever:
+    qdrant = get_qdrant_client()
+    settings = get_settings()
+    from sentence_transformers import SentenceTransformer
+    model = SentenceTransformer(settings.embeddings.model)
+    return HybridRetriever(qdrant, model)
+
+
+def get_reranker() -> Reranker:
+    return Reranker()
+
+
+def get_ollama_client() -> OllamaClient:
+    return OllamaClient()
+
+
+def get_obsidian_graph() -> ObsidianGraph:
+    settings = get_settings()
+    return ObsidianGraph(settings.vault.path)
+
+
+@router.post("/query", response_model=QueryResponse, summary="Pose une question au système Multi-RAG")
+async def query(
+    request: QueryRequest,
+    rag_selector: RAGSelector = Depends(get_rag_selector),
+    hybrid_retriever: HybridRetriever = Depends(get_hybrid_retriever),
+    reranker: Reranker = Depends(get_reranker),
+    ollama: OllamaClient = Depends(get_ollama_client),
+    graph: ObsidianGraph = Depends(get_obsidian_graph),
+):
+    """
+    Endpoint principal pour poser une question au système.
+    
+    Le pipeline :
+    1. Sélection des RAGs pertinents (USER toujours inclus)
+    2. Recherche hybride dans chaque RAG
+    3. Fusion des résultats (RRF)
+    4. Reranking
+    5. Génération de la réponse (optionnel avec LLM)
+    """
+    settings = get_settings()
+    
+    # 1. Sélection des RAGs
+    if request.rags:
+        selected_rags = request.rags
+    else:
+        # Sélection par défaut : USER + tous les autres
+        all_rags = list(rag_selector.config['rags'].keys())
+        selected_rags = [r for r in all_rags if r in ['USER', 'IA', 'PULMIND', 'NVNC', 'META']]
+    
+    # USER doit TOUJOURS être inclus
+    if 'USER' not in selected_rags:
+        selected_rags.insert(0, 'USER')
+    
+    logger.info(f"RAGs sélectionnés: {selected_rags}")
+    
+    # 2. Recherche hybride dans chaque RAG
+    all_results = []
+    for rag_name in selected_rags:
+        rag_cfg = rag_selector.config['rags'].get(rag_name, {})
+        collection = rag_cfg.get('collection', f'rag_{rag_name.lower()}')
+        
+        try:
+            results = hybrid_retriever.search(
+                query=request.question,
+                collection=collection,
+                top_k=settings.retrieval.top_k_per_rag
+            )
+            
+            weight = rag_selector.get_weight(rag_name)
+            for r in results:
+                r['rag'] = rag_name
+                r['weight'] = weight
+            all_results.extend(results)
+            logger.info(f"{rag_name}: {len(results)} résultats")
+        except Exception as e:
+            logger.warning(f"Erreur recherche {rag_name}: {e}")
+            continue
+    
+    if not all_results:
+        raise HTTPException(status_code=404, detail="Aucun résultat trouvé")
+    
+    # 3. Fusion RRF
+    result_lists = []
+    weights = []
+    for rag_name in selected_rags:
+        rag_results = [r for r in all_results if r.get('rag') == rag_name]
+        if rag_results:
+            result_lists.append(rag_results)
+            weights.append(rag_selector.get_weight(rag_name))
+    
+    if len(result_lists) > 1:
+        fused_results = reciprocal_rank_fusion(result_lists, weights=weights, k=60)
+    else:
+        fused_results = result_lists[0] if result_lists else []
+    
+    # 4. Reranking
+    ranked_results = reranker.rank(fused_results, query=request.question)
+    
+    # 5. Génération de la réponse avec LLM (optionnel)
+    answer = None
+    if request.mode in ["balanced", "deep"]:
+        try:
+            context = "\n\n".join([
+                f"[{i+1}] ({r.get('rag','?')}) {r.get('text', '')[:500]}"
+                for i, r in enumerate(ranked_results[:settings.retrieval.final_top_k])
+            ])
+            prompt = f"""Tu es un assistant expert. Réponds à cette question en utilisant uniquement le contexte fourni.
+
+CONTEXTE:
+{context}
+
+QUESTION: {request.question}
+
+Réponds de manière claire et sourcée."""
+            answer = ollama.generate(prompt, model=settings.ollama.default_model)
+        except Exception as e:
+            logger.warning(f"Erreur génération LLM: {e}")
+            answer = None
+    
+    # 6. Préparer la réponse
+    sources = []
+    for r in ranked_results[:request.top_k]:
+        sources.append(SourceResult(
+            text=r.get('text', '')[:1000],
+            path=r.get('path', ''),
+            score=float(r.get('score', 0)),
+            rag=r.get('rag', 'UNKNOWN'),
+            chunk_index=r.get('chunk_index', 0),
+            metadata=r.get('metadata', {})
+        ))
+    
+    # Calculer la confiance moyenne
+    top_scores = [r.get('score', 0) for r in ranked_results[:5]]
+    confidence = round(sum(top_scores) / len(top_scores), 2) if top_scores else 0.0
+    
+    return QueryResponse(
+        answer=answer,
+        sources=sources,
+        rags_used=selected_rags,
+        confidence=confidence,
+        query=request.question,
+        mode=request.mode
+    )
+
+
+@router.get("/health", summary="Vérifie l'état du système")
+async def health():
+    """Endpoint de santé pour vérifier que l'API est opérationnelle."""
+    return {
+        "status": "ok",
+        "version": "0.1.0",
+        "system": "Multi-RAG Obsidian"
+    }
+
+
+@router.get("/rags", summary="Liste les RAGs disponibles")
+async def list_rags(selector: RAGSelector = Depends(get_rag_selector)):
+    """Retourne la liste des RAGs configurés."""
+    rags = selector.config.get('rags', {})
+    return {
+        "rags": {name: {
+            "collection": cfg.get('collection'),
+            "required": cfg.get('required', False),
+            "weight": cfg.get('base_weight', 1.0),
+            "trust_score": cfg.get('trust_score', 0.8),
+            "description": cfg.get('description', '')
+        } for name, cfg in rags.items()}
+    }
